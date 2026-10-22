@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<meta http-equiv="Content-Type" content="text/html;charset=utf-8">
+		<meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
 		<title>{%server_name%}</title>
 		<link title="​{%server_name%}" href="/opensearch{%ac%}" rel="search" type="application/opensearchdescription+xml">
 		<link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap">
@@ -13,11 +13,15 @@
 		<meta name="description" content="{%server_name%}: {%server_short_description%}">
 	</head>
 	<body class="home">
+		<!-- 4get.hbubli.cc LOCAL layout: single nav row + status line (see CUSTOMIZATIONS.md) -->
 		<div id="center">
 			<form method="GET" autocomplete="off" action="web">
 				<div class="logo">
 					<a href="/">
-						<img src="{%banner%}" alt="4get">
+						<picture>
+							{%banner_sources%}
+							<img src="{%banner%}" alt="4get">
+						</picture>
 					</a>
 				</div>
 				<div class="searchbox">
@@ -28,12 +32,12 @@
 					<div class="autocomplete"></div>
 				</div>
 			</form>
-			<a href="settings">Settings</a> • <a href="instances">Instances</a> • <a href="https://bsky.app/profile/4getisdown.bsky.social">News</a> • <a href="api.txt">API</a> • <a href="about">About</a> • <a href="https://git.lolcat.ca/lolcat/4get">Source</a><br>
-			<a href="/donate"><b>Donate to the project</b></a>
+			<a href="settings">Settings</a> • <a href="instances">Instances</a> • <a href="about">About</a> • <a href="/donate">Donate</a> • <a href="https://git.lolcat.ca/lolcat/4get">Source</a> • <a href="https://hbubli.cc/contact">Contact</a>
 			<div class="subtext">
-				<a href="https://4get.ca">Clearnet</a> • <a href="http://4getwebfrq5zr4sxugk6htxvawqehxtdgjrbcn2oslllcol2vepa23yd.onion">Tor</a> • <a href="https://lolcat.ca">Report a problem</a><br>
-				Running on <b>v{%version%}</b>!!
+				<a href="https://status.hbubli.cc">Infrastructure monitoring</a> • <a href="https://hbubli.cc/privacypolicy">Privacy Policy</a> • <a href="https://lolcat.ca">Report a problem</a> • running <b>v{%version%}</b><br>
+				Google is back via 4play — most engines use rotating proxies, so response times vary.
 			</div>
+		</div>
 		</div>
 		<script src="/static/client.js?v{%version%}"></script>
 	</body>

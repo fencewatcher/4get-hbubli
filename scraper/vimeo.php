@@ -212,7 +212,7 @@ class vimeo{
 	
 	public function video($get){
 		
-		// parse shit
+		// parse data
 		if($get["npt"]){
 			
 			[$npt, $proxy] =
@@ -594,7 +594,7 @@ class vimeo{
 		//
 		// get jwt token
 		// it's probably safe to cache this across proxies, cause the jwt doesnt contain an userID
-		// only an appID, whatever shit that is
+		// only an appID, whatever that is
 		// we can only cache it for 5 minutes though, otherwise vimeo cries about it
 		//
 		if($proxy === null){

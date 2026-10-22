@@ -36,7 +36,7 @@ Now, after compiling, you should have a `libcurl-impersonate-ff.so` sitting some
 sudo systemctl edit php8.4-fpm.service
 ```
 
-^This will open a text editor. Add the following shit in there, in between those 2 comments I pasted for ya just for reference:
+^This will open a text editor. Add the following stuff in there, in between those 2 comments I pasted for ya just for reference:
 
 ```sh
 ### Editing /etc/systemd/system/php8.4-fpm.service.d/override.conf
@@ -49,7 +49,7 @@ Environment="CURL_IMPERSONATE=firefox117"
 ### Edits below this comment will be discarded
 ```
 
-Restart php8.4-fpm. (`sudo service php8.4-fpm restart`). To test things out, try making a search on "Yep", they check for SSL. If you get results (or a timeout, this piece of shit engine is slow as fuck) that means it works!
+Restart php8.4-fpm. (`sudo service php8.4-fpm restart`). To test things out, try making a search on "Yep", they check for SSL. If you get results (or a timeout, this mess engine is slow as anything) that means it works!
 
 # Robots.txt
 Make sure you configure this right to optimize your search engine presence! Head over to `/robots.txt` and change the 4get.ca domain to your own domain.

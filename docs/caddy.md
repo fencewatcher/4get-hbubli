@@ -34,7 +34,7 @@ Caddy deals with SSL certificates automatically so you don't have to mess with a
 `sudo systemctl restart caddy`
 
 # Encryption setup
-I'm schizoid (as you should) so I'm gonna setup 4096bit key encryption. To complete this step, you need a domain or subdomain in your possession. Make sure that the DNS shit for your domain has propagated properly before continuing, because certbot is a piece of shit that will error out the ass once you reach 5 attempts under an hour.
+I'm schizoid (as you should) so I'm gonna setup 4096bit key encryption. To complete this step, you need a domain or subdomain in your possession. Make sure that the DNS stuff for your domain has propagated properly before continuing, because certbot is a mess that will error out the ass once you reach 5 attempts under an hour.
 
 ## Encryption setup on Apache
 

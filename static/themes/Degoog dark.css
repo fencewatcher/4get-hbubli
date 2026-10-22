@@ -219,7 +219,6 @@ ol {
 .home .logo img {
   display: block;
   width: auto;
-  max-width: min(100%, 22rem);
   height: auto;
 }
 

@@ -509,7 +509,7 @@ class yep{
 				$item["url"] == ""
 			){
 				
-				// sometimes API fucks up
+				// sometimes API fails
 				continue;
 			}
 			

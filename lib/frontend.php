@@ -77,6 +77,19 @@ class frontend{
 			$replacements["style"] = "";
 		}
 		
+		// Banner: the "Auto" theme follows the OS light/dark preference, so it
+		// gets a <picture> pair. Every other theme keeps its own banner (the
+		// per-theme override lives in nginx and must not be touched here).
+		// LOCAL change (see CUSTOMIZATIONS.md).
+		if($theme == "Auto"){
+			
+			$replacements["banner"] = "/themedbanners/4get_degoog_dark.png";
+			$replacements["banner_sources"] = '<source srcset="/themedbanners/4get_degoog_light.png" media="(prefers-color-scheme: light)"><source srcset="/themedbanners/4get_degoog_dark.png" media="(prefers-color-scheme: dark)">';
+		}else{
+			
+			$replacements["banner_sources"] = "";
+		}
+		
 		if(isset($_COOKIE["scraper_ac"])){
 			
 			$replacements["ac"] = '?ac=' . htmlspecialchars($_COOKIE["scraper_ac"]);
@@ -219,7 +232,7 @@ class frontend{
 		}
 		
 		$this->drawerror(
-			"Shit",
+			"Error",
 			'This scraper returned an error:' .
 			'<div class="code">' . htmlspecialchars($error) . '</div>' .
 			'Things you can try:' .

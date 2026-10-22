@@ -1505,7 +1505,7 @@ class startpage{
 					$html["cookies"]
 				);
 			
-			// re-fetch search page AGAIN with the anubis bullshit
+			// re-fetch search page AGAIN with the anubis challenge
 			$cookies = array_merge($anubis_response["cookies"], $html["cookies"]);
 			
 			return $cookies;

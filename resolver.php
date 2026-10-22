@@ -47,11 +47,11 @@ class resolver{
 			){
 				
 				header("Location: {$link}");
-				echo 'If your ass is not getting redirected, <a href="' . htmlspecialchars($link) . '">click here</a>.';
+				echo 'If you are not getting redirected, <a href="' . htmlspecialchars($link) . '">click here</a>.';
 			}
 		}catch(Exception $error){
 			
-			$this->do404("Fuck! Failed to resolve URL: " . $error->getMessage());
+			$this->do404("Failed to resolve URL: " . $error->getMessage());
 		}
 	}
 	

@@ -508,7 +508,7 @@ class baidu{
 			//
 			$proxy = $this->backend->get_ip();
 			
-			// running this will give us shit in $this->cookie
+			// running this will give us junk in $this->cookie
 			// @TODO probably not needed? I get blocked anyways ffs
 			//$this->get($proxy, "https://www.baidu.com", []);
 			
@@ -1079,7 +1079,7 @@ class baidu{
 							
 							if(!isset($data2["clk_info"])){
 								
-								// wtf
+								// ???
 								continue;
 							}
 							
@@ -1091,7 +1091,7 @@ class baidu{
 							
 							if(!isset($data2["url"])){
 								
-								// no link, fuck off
+								// no link, bail
 								continue;
 							}
 							
@@ -1431,7 +1431,7 @@ class baidu{
 				}
 				
 				// get URL
-				// handle http://fakeurl.baidu.com bullshit
+				// handle http://fakeurl.baidu.com nonsense
 				$url =
 					$this->fuckhtml
 					->getTextContent(
@@ -1445,7 +1445,7 @@ class baidu{
 					)
 				){
 					
-					// we got some bullshit, get jumpUrl instead
+					// we got some nonsense, get jumpUrl instead
 					$as =
 						$this->fuckhtml
 						->getElementsByTagName(
@@ -1482,7 +1482,7 @@ class baidu{
 							"div"
 						);
 					
-					// remove "read more" bullshit
+					// remove "read more" noise
 					foreach($rows as $row){
 						
 						if(strpos($row["attributes"]["class"], "op-xueshu-links-more") !== false){
@@ -1577,7 +1577,7 @@ class baidu{
 				"word" => $get["s"],
 				"rn" => 60, // results/page
 				"pn" => 0, // item increment (0 * 60)
-				"newReq" => 1 // otherwise json is fucked up
+				"newReq" => 1 // otherwise json breaks
 			];
 			
 			switch($get["sort"]){
@@ -2065,7 +2065,7 @@ class baidu{
 			$parts = explode("src=", $url);
 			if(count($parts) !== 2){
 				
-				// shits fucked
+				// it's broken
 				return $url;
 			}
 			
@@ -2076,11 +2076,11 @@ class baidu{
 		
 		if(count($q) !== 2){
 			
-			// shits fucked, again
+			// it's broken, again
 			return $url;
 		}
 		
-		// baidu devs are fucking retarded and dont follow spec:
+		// baidu devs are clueless and dont follow spec:
 		// &fmt=auto?s=BB32F3A050471AEC72886934030090C4&sec=1753203600&t=0fb2194775d3bd3d1bb114b818479e0a
 		parse_str(str_replace("?", "&", $q[1]), $query);
 		
@@ -2130,7 +2130,7 @@ class baidu{
 	private function parse_viewcount($views){
 		
 		if(
-			// 10k (wtf lol)
+			// 10k (huh lol)
 			preg_match(
 				'/([0-9]+)万次/',
 				$views,

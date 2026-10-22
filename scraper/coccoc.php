@@ -251,7 +251,7 @@ class coccoc{
 		// if we reach this, we're done downloading garbage
 		//
 		
-		// parse redirect values & create data shit
+		// parse redirect values & create data payload
 		$keys = [];
 		$replacements = [];
 		
@@ -274,7 +274,7 @@ class coccoc{
 				continue;
 			}
 			
-			// theyre too retarded to encode shit properly apparently.
+			// theyre too sloppy to encode properly apparently.
 			// this is the best i can do, it will still yield errors when searching for "higurashi"
 			// example: https://coccoc.com/composer/goto?url=0AWtXcuIKWPOkxvarGvy3GJ36XipRirzzqAvltMM5QUfB1RPu49LrNB9qmuAQyvvI0eCTwf-FpjRjxUN8XbruhA0rvCHNNlhVNEozMUqgRcjzsdhyUMCEgwLCXVTQkXnLXqrUw8celcIZdfmZ1geOvioUcg
 			// redirects to https://vi.wikipedia.org/wiki/Higurashi_no_Naku_Koro_ni#C%E1ch_ch?i

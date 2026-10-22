@@ -372,7 +372,7 @@ class ddg{
 			if(
 				strpos($get["s"], "email") !== false || // contains word "email" ?? lol
 				strpos($get["s"], "\"") !== false || // contains quotes
-				strpos($get["s"], ":") !== false // contains potential site: operator or whatever the fuck
+				strpos($get["s"], ":") !== false // contains potential site: operator or whatever
 			){
 				
 				return $this->web_html($get);
@@ -897,8 +897,7 @@ class ddg{
 			throw new Exception("Failed to fetch d.js");
 		}
 		
-		//$js = file_get_contents("scraper/fuck.js");
-		//echo htmlspecialchars($js);
+				//echo htmlspecialchars($js);
 		
 		$js_tmp =
 			preg_split(
@@ -2500,7 +2499,7 @@ class ddg{
 				$start = $tag["endPos"];
 			}
 			
-			// shit out remainder
+			// dump out remainder
 			$description[] = [
 				"type" => "text",
 				"value" =>

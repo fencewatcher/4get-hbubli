@@ -17,7 +17,7 @@ class backend{
 		$pool = constant("config::PROXY_" . strtoupper($this->scraper));
 		if($pool === false){
 			
-			// we don't want a proxy, fuck off!
+			// we don't want a proxy, bail out!
 			return 'raw_ip::::';
 		}
 		

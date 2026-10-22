@@ -37,8 +37,8 @@
     under your own terms. Please respect the terms of use listed here so
     that this website may be available to all in the far future.
 
-    P.s fuck whoever botted my site for months on end, choke on my dick
-    lol!!!!
+    P.s. to whoever botted my site for months on end: I noticed, and I
+    am not amused.
 
     Get your instance running here ::
         https://git.lolcat.ca/lolcat/4get
@@ -181,7 +181,7 @@
                         value:    "Higurashi is a great show!"
                     1:
                         type:     "quote"
-                        value:    "Source: my ass"
+                        value:    "Source: nowhere"
         
         
         Each "description" node contains an array index named "type".
@@ -280,7 +280,7 @@
     
     When the endpoint is something else than "linear", you MUST use
     the specified endpoint. Otherwise, you are free to handle that
-    json+m3u8 crap yourself. If the endpoint is equal to "linear", the
+    json+m3u8 stream yourself. If the endpoint is equal to "linear", the
     URL should return a valid HTTP audio stream. To access the endpoint,
     you must add the following prefix in your request, like so:
 	
@@ -299,7 +299,7 @@
     
     If we had to revert to using Google's favicon cache, it will throw
     an error in the X-Error header field. If Google's favicon cache
-    also failed to return an image, or if you're too retarded to specify
+    also failed to return an image, or if you fail to specify
     a valid domain name, a default placeholder image will be returned
     alongside the "404" HTTP error code.
 
@@ -347,7 +347,7 @@
 + /audio/spotify
     Get a proxied Spotify audio file. Accepts a track ID for the "s"
     parameter. Will only allow you to fetch the 30 second preview since
-    I don't feel like fucking with cookies and accounts every fucking
+    I don't feel like dealing with cookies and accounts every
     living moment of my life. You must handle the initial 302 redirect
     to the /audio/linear endpoint.
 

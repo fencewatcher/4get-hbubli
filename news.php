@@ -1,7 +1,7 @@
 <?php
 
 /*
-	Initialize random shit
+	Initialize random stuff
 */
 include "data/config.php";
 

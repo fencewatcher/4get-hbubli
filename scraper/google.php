@@ -686,7 +686,7 @@ class google{
 		// if we reach this, we're done downloading garbage
 		//
 		
-		// parse redirect values & create data shit
+		// parse redirect values & create data payload
 		$keys = [];
 		$replacements = [];
 		
@@ -954,7 +954,7 @@ class google{
 			$encoded_links = [];
 		}
 		
-		// get the "did you mean" bullshit
+		// get the "did you mean" data
 		$taw =
 			$this->fuckhtml
 			->getElementById("taw");

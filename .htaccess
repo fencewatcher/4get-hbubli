@@ -1,0 +1,16 @@
+RewriteEngine On
+
+# --- Do not rewrite Plesk's error_docs ---
+RewriteCond %{REQUEST_URI} ^/error_docs/ [NC]
+RewriteRule .* - [L]
+
+# --- Only rewrite if target .php exists ---
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^([^\.]+)$ $1.php [NC,L]
+
+# --- Deny public download of archived backups ---
+<FilesMatch "\.(zip|tar|tgz|tar\.gz|tar\.bz2|sql|bak)$">
+	Require all denied
+</FilesMatch>

@@ -236,7 +236,7 @@ class spotify{
 					$this->get(
 						$ip,
 						"https://clienttoken.spotify.com/v1/clienttoken",
-						[ // !! that shit must be sent as json data
+						[ // !! that must be sent as json data
 							"client_data" => [
 								"client_id" => $client_id,
 								"client_version" => "1.2.27.93.g7aee53d4",

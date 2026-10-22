@@ -207,7 +207,7 @@ class proxy{
 			function($downloadsize, $downloaded, $uploadsize, $uploaded
 		){
 			
-			// if $downloaded exceeds 100MB, fuck off
+			// if $downloaded exceeds 100MB, bail out
 			return ($downloaded > 100000000) ? 1 : 0;
 		});
 		
@@ -631,7 +631,7 @@ class proxy{
 		){
 			
 			// format could not be found, but imagemagick can
-			// sometimes detect it? shit's fucked
+			// sometimes detect it? it's broken
 			$format = false;
 		}
 		

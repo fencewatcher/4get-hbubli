@@ -356,7 +356,7 @@ class favicon{
 	
 	private function defaulticon(){
 		
-		// give 404 and fuck off
+		// give 404 and bail
 		http_response_code(404);
 		
 		$handle = fopen("lib/favicon404.png", "r");

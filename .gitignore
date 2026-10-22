@@ -26,3 +26,15 @@ data/captcha/minecraft/
 !banner/*default*
 scraper/curlie.html
 icons/*
+
+# --- instance-local (hbubli): secrets + runtime — never commit ---
+data/config.php
+data/api_keys/
+data/proxies/onion.txt
+data/captcha/
+data/.DS_Store
+old4get/
+old4get.zip
+.DS_Store
+# keep our custom default banner (upstream ignores banner/*)
+!banner/4get.png

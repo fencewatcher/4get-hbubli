@@ -599,7 +599,7 @@ class naver{
 		
 		foreach($json["items"] as $image){
 			
-			// why does it fucking do that
+			// why does it do that
 			if($image["orgWidth"] === 0){ continue; }
 			
 			$out["image"][] = [

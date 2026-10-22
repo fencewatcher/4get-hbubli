@@ -1,0 +1,10 @@
+@charset "UTF-8";
+/*
+	Auto theme — follows the visitor's OS light/dark preference.
+	  dark  -> static/themes/Degoog dark.css
+	  light -> static/themes/Degoog light.css
+	4get serves this only when no explicit "theme" cookie is set.
+	LOCAL file — not in upstream. See CUSTOMIZATIONS.md.
+*/
+@import url("Degoog%20dark.css") (prefers-color-scheme: dark);
+@import url("Degoog%20light.css") (prefers-color-scheme: light);

@@ -243,7 +243,7 @@ class fivehpx{
 			//$large = $this->image_ratio(2048, $image["width"], $image["height"]);
 			$large = $this->image_ratio(3840, $image["width"], $image["height"]);
 			
-			// for some fuck ass reason the invalid signature error gives me the
+			// for some odd reason the invalid signature error gives me the
 			// signature key they use, lol
 			// signStrPreview:
 			// 67gfdsgf!5uiyoi3fdsphoto/37070890/0.jpg21790132400

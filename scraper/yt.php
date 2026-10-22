@@ -875,7 +875,7 @@ class yt{
 			){
 				
 				// got an ad viewmodel or some invalid item with no link
-				// i dont know why the fuck that happens dont ask me
+				// i dont know why that happens dont ask me
 				continue;
 			}
 			

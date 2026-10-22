@@ -1,3 +1,5 @@
+/* 4get.hbubli.cc — LOCAL presentation tweaks (see CUSTOMIZATIONS.md).
+   Base-theme only, so per-theme customisations still win. */
 :root{
 	/* background */
 	--1d2021: #1d2021;
@@ -22,6 +24,10 @@
 	--green: #b8bb26;
 	--yellow: #d8a657;
 	--red: #fb4934;
+}
+
+a{
+	text-decoration: none;
 }
 
 audio{
@@ -101,11 +107,12 @@ h3,h4,h5,h6{
 .searchbox{
 	width:40%;
 	height:36px;
-	border:1px solid var(--504945);
 	background:var(--282828);
-	border-radius:2px;
+	border:1px solid transparent;
+	border-radius:10px;
 	margin-bottom:10px;
 	position:relative;
+	transition:border-color .15s ease, box-shadow .15s ease;
 }
 
 .searchbox .wrapper{
@@ -125,6 +132,7 @@ h3,h4,h5,h6{
 	float:right;
 	cursor:pointer;
 	padding:0 10px;
+	border-radius: 10px;
 }
 
 .searchbox input[type="submit"]:hover{
@@ -140,7 +148,8 @@ h3,h4,h5,h6{
 }
 
 .searchbox:focus-within{
-	border:1px solid var(--928374);
+	border-color:var(--8ec07c);
+	box-shadow:0 0 0 3px rgba(142,192,124,.25);
 }
 
 .autocomplete{
@@ -258,9 +267,18 @@ h3,h4,h5,h6{
 	font-family:Times;
 	width:100%;
 	height:100%;
-	background:var(--282828);
 	display:block;
 	object-fit:contain;
+}
+
+/* keep the banner inside the viewport on every theme */
+.home .logo img{
+	max-width:100%;
+}
+
+/* <picture> is only a wrapper for <source>; don't let it affect layout */
+.home .logo picture{
+	display:contents;
 }
 
 .home #center{
@@ -273,6 +291,8 @@ h3,h4,h5,h6{
 	width:100%;
 	text-align:left;
 	margin-bottom:20px;
+	border-radius: 10px;
+	border: none;
 }
 
 .home a{
