@@ -9,6 +9,10 @@ what differs from upstream, so instance changes are never confused with original
 
 Everything **not** listed below is unmodified upstream source.
 
+> **This instance is a git repository.** Branch `hbubli`, with upstream as remote `upstream`
+> (`git diff upstream/master` reproduces this list automatically). Secrets
+> (`data/config.php`, `data/api_keys/`, `data/proxies/onion.txt`) are untracked and never committed.
+
 Legend: `⚙` instance config · `✎` local source edit · `➕` not in upstream · `▣` custom asset.
 
 ---
