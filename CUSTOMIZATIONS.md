@@ -4,8 +4,8 @@ This is a self-hosted **fork** of 4get (upstream: <https://git.lolcat.ca/lolcat/
 branch `master`, AGPLv3-only). It is **not** the official instance. This file records
 what differs from upstream, so instance changes are never confused with original code.
 
-- **Upstream baseline:** commit `7eb4ac14c89cbbf06a36f39f49574d69007b79a0` (upstream `VERSION` 9), synced 2026-10-22.
-- **Instance `VERSION`:** 9 (`data/config.php`).
+- **Upstream baseline:** commit `c0324d7` (upstream `VERSION` 9), synced 2026-11-02.
+- **Instance `VERSION`:** 10 (`data/config.php`).
 
 Everything **not** listed below is unmodified upstream source.
 
@@ -22,8 +22,8 @@ Legend: `⚙` instance config · `✎` local source edit · `➕` not in upstrea
 
 - `SERVER_NAME`, `SERVER_SHORT_DESCRIPTION`, `SERVER_LONG_DESCRIPTION`
 - `RATELIMIT_*`, `BOT_PROTECTION`, `MAX_SEARCHES`, captcha `CAPTCHA_DATASET`
-- `PROXY_*` map — every scraper pointed at the `onion` proxy pool
-- `ALT_ADDRESSES`, `INSTANCES` list, `USER_AGENT`, `USER_AGENT_FRIENDLY`
+- `PROXY_*` map — scrapers use the `onion` socks5 pool, except `PROXY_GOOGLE` (raw IP) and `PROXY_GOOGLE_ALT` / `PROXY_DAILYMOTION` (false)
+- `ALT_ADDRESSES` (mirrored as `ADDRESSES`, which upstream `ami4get` reads), `INSTANCES` list, `USER_AGENT`, `USER_AGENT_FRIENDLY`
 - 4play session provider: `FPLAY_ENABLE_API`, `FPLAY_EXTERNAL_ENDPOINT`, `FPLAY_PASSWORD`
 - `DEFAULT_THEME = "Auto"` (see §2b)
 
