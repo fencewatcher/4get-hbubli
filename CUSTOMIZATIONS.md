@@ -5,7 +5,7 @@ branch `master`, AGPLv3-only). It is **not** the official instance. This file re
 what differs from upstream, so instance changes are never confused with original code.
 
 - **Upstream baseline:** commit `aa818ac`, synced 2026-11-11.
-- **Instance `VERSION`:** 11 (`data/config.php`).
+- **Instance `VERSION`:** 9 — kept equal to upstream's `const VERSION`; never bumped above it.
 
 Everything **not** listed below is unmodified upstream source.
 
