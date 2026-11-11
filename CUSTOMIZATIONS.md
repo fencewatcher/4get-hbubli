@@ -4,8 +4,8 @@ This is a self-hosted **fork** of 4get (upstream: <https://git.lolcat.ca/lolcat/
 branch `master`, AGPLv3-only). It is **not** the official instance. This file records
 what differs from upstream, so instance changes are never confused with original code.
 
-- **Upstream baseline:** commit `c0324d7` (upstream `VERSION` 9), synced 2026-11-02.
-- **Instance `VERSION`:** 10 (`data/config.php`).
+- **Upstream baseline:** commit `aa818ac`, synced 2026-11-11.
+- **Instance `VERSION`:** 11 (`data/config.php`).
 
 Everything **not** listed below is unmodified upstream source.
 
@@ -38,7 +38,8 @@ from upstream **only** in this respect:
 `scraper/baidu.php`, `scraper/coccoc.php`, `scraper/ddg.php`, `scraper/fivehpx.php`,
 `scraper/google.php`, `scraper/naver.php`, `scraper/pexels.php`, `scraper/spotify.php`,
 `scraper/startpage.php`, `scraper/vimeo.php`, `scraper/yep.php`, `scraper/yt.php`,
-`videos.php`, `web.php`, `docs/caddy.md`, `docs/configure.md`, `docs/develop.md`.
+`videos.php`, `web.php`, `docs/caddy.md`, `docs/configure.md`, `docs/develop.md`,
+`extra/4play/page-render.js` (user-visible error string only).
 
 ### 2b. Behaviour / appearance changes
 - `lib/frontend.php` — **Auto banner hook** (added on top of the scrub): when the active
@@ -52,6 +53,19 @@ from upstream **only** in this respect:
   Contact`), dim status subtext; footer rewritten.
 - `template/about.html`, `template/donate.html` — rewritten copy (neutral tone, instance URL,
   clearer wording).
+
+### 2c. Scraper notes (after the 2026-11-11 sync)
+Upstream rewrote `baidu`, `startpage` and `yep` in this release. Live status of each backend
+as verified from the instance:
+
+- Working: `google`, `mwmbl`, `degoog`.
+- **`yep` now needs an API key** — upstream switched to `platform.yep.com/api/search`, which
+  rejects anonymous use (`Failed to fetch JSON`). Upstream ships `data/api_keys/yep.txt` as a
+  placeholder (`# Paste Yep API keys here`); no code reads it yet, so yep stays broken until
+  upstream wires keys up or we register keys.
+- `mojeek` also requires `data/api_keys/mojeek.txt` (pre-existing).
+- `ddg`, `brave`, `startpage` fail intermittently — host IP is blocked and the socks5 proxy
+  pool is ~50% healthy. Not a code regression; see the update runbook's pitfall list.
 
 ## 3. Files not present in upstream ➕
 - `static/themes/Auto.css` — OS light/dark theme (imports the Degoog pair via `prefers-color-scheme`).
@@ -84,4 +98,4 @@ diff -rq --exclude=.git --exclude=.DS_Store \
 ```
 Files whose diff removes profane words are the §2a scrub (cosmetic only).
 
-_Last verified 2026-10-22 against upstream `7eb4ac1`._
+_Last verified 2026-11-11 against upstream `aa818ac`._
