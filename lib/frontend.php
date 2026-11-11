@@ -1132,7 +1132,6 @@ class frontend{
 				$filters["scraper"] = [
 					"display" => "Scraper",
 					"option" => [
-						//"fget" => "fget",
 						"ddg" => "DuckDuckGo",
 						//"yahoo" => "Yahoo!",
 						"brave" => "Brave",
@@ -1220,7 +1219,7 @@ class frontend{
 						"yahoo_japan" => "Yahoo! JAPAN",
 						"startpage" => "Startpage",
 						//"mojeek" => "Mojeek",
-						"baidu" => "Baidu"
+						//"baidu" => "Baidu"
 					]
 				];
 				break;

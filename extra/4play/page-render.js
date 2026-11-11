@@ -38,7 +38,7 @@ const server = http.createServer(async function(req, res){
 			}
 		);
 		
-		res.end("No browser available to render the motherfucking page");
+		res.end("No browser available to render the page");
 		return;
 	}
 	
