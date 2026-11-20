@@ -628,7 +628,7 @@ class google{
 		
 		if(
 			preg_match(
-				'/^\/goto\?url=([^&]+)/',
+				'/^\/goto\?(url=.+)$/',
 				$url,
 				$slug
 			) === 1
@@ -668,7 +668,7 @@ class google{
 		
 		$curlproc = curl_init();
 		
-		curl_setopt($curlproc, CURLOPT_URL, "https://www.google.com/goto?url=" . rawurlencode($slug));
+		curl_setopt($curlproc, CURLOPT_URL, "https://www.google.com/goto?" . $slug);
 		
 		curl_setopt($curlproc, CURLOPT_ENCODING, ""); // default encoding
 		curl_setopt($curlproc, CURLOPT_HTTPHEADER,
@@ -812,6 +812,27 @@ class google{
 		
 		for($i=0; $i<count($this->handles); $i++){
 			
+			// google answers /goto with a 302 instead of an HTML page nowadays,
+			// so prefer the Location header when there is one
+			$redirect =
+				curl_getinfo(
+					$this->handles[$i]["handle"],
+					CURLINFO_REDIRECT_URL
+				);
+			
+			if(
+				is_string($redirect) &&
+				preg_match(
+					"/^(https?:|)\\/\\//",
+					$redirect
+				)
+			){
+				
+				$keys[] = $this->handles[$i]["replacement"];
+				$replacements[] = $redirect;
+				continue;
+			}
+			
 			$this->fuckhtml->load(
 				curl_multi_getcontent(
 					$this->handles[$i]["handle"]
@@ -828,8 +849,8 @@ class google{
 				
 				// failed to find link, will serve a resolver target as fallback
 				$fallback = true;
-				$slug = explode("url=", $this->handles[$i]["replacement"]);
-				$link = "/resolver?scraper=google&target=" . rawurlencode($slug[1]);
+				$query = explode("?", $this->handles[$i]["replacement"], 2);
+				$link = "/resolver?scraper=google&target=" . rawurlencode($query[1] ?? "");
 			}else{
 				
 				$fallback = false;
@@ -993,6 +1014,37 @@ class google{
 		$this->recursive_replace($keys, $replacements, $scraped_data);
 		
 		curl_multi_close($this->proc);
+	}
+	
+	private function goto_to_resolver(&$scraped_data){
+		
+		// google's encrypted goto slugs can only be resolved once, so
+		// resolving them here would burn the slug. hand them to our own
+		// resolver and let it fetch google when the link is clicked
+		$keys = [];
+		$replacements = [];
+		
+		foreach($this->urls_to_resolve as $item){
+			
+			if($item["type"] !== "goto"){
+				
+				continue;
+			}
+			
+			$keys[] = $item["replace"];
+			$replacements[] =
+				"/resolver?scraper=google&target=" .
+				rawurlencode($item["slug"]);
+		}
+		
+		$this->urls_to_resolve = [];
+		
+		if(count($keys) === 0){
+			
+			return;
+		}
+		
+		$this->recursive_replace($keys, $replacements, $scraped_data);
 	}
 	
 	private function recursive_replace(&$keys, &$replacements, &$pointer){
@@ -1447,12 +1499,16 @@ class google{
 					$url[0]["attributes"]["href"]
 				);
 			
+			$encrypted = false;
+			
 			if(
 				preg_match(
 					'/^\/goto\?url/',
 					$url
 				)
 			){
+				
+				$encrypted = true;
 				
 				// encrypted url detected
 				// get reference div
@@ -1476,7 +1532,10 @@ class google{
 						$ref = explode(";", $r["attributes"]["jsdata"]);
 						$ref = $ref[count($ref) - 1];
 						
-						if(isset($encoded_links[$ref][32][3][0])){
+						if(
+							isset($encoded_links[$ref][32][3][0]) &&
+							preg_match('/^\/goto\?url/', $encoded_links[$ref][32][3][0]) !== 1
+						){
 							
 							$url = $encoded_links[$ref][32][3][0];
 						}
@@ -1531,6 +1590,43 @@ class google{
 						// anything else?
 						$table[ucfirst($probe[2])] = trim($probe[1]);
 					}
+				}
+			}
+			
+			// google's encrypted /goto links can no longer be resolved
+			// server-side, so fall back to the URL shown in the citation
+			if(
+				$encrypted === true &&
+				preg_match('/^\/goto\?url/', $url)
+			){
+				
+				$display = null;
+				
+				if(isset($cite[0])){
+					
+					$display =
+						trim(
+							preg_replace(
+								'/\s+/',
+								" ",
+								$this->fuckhtml
+								->getTextContent(
+									$cite[0]
+								)
+							)
+						);
+				}
+				
+				if(
+					$display !== null &&
+					preg_match(
+						'/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/|$)/i',
+						$display
+					)
+				){
+					
+					$display = str_replace(" › ", "/", $display);
+					$url = "https://" . $display;
 				}
 			}
 			
@@ -1713,7 +1809,9 @@ class google{
 			];
 		}
 		
-		$this->resolve_share($out);
+		// google now hides every result URL behind an encrypted /goto link
+		// and no longer exposes the real URL in the page data
+		$this->goto_to_resolver($out);
 		
 		return $out;
 	}

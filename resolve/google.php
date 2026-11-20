@@ -64,14 +64,29 @@ class google{
 	
 	function resolve($id){
 		
-		$html =
-			$this->get(
-				//$this->backend->get_ip(),
-				"https://www.google.com/goto",
-				[
-					"url" => $id
-				]
-			);
+		// google's encrypted links now carry a gsessionid alongside the url
+		// parameter; the scraper hands us the full query string in that case
+		if(str_starts_with($id, "url=")){
+			
+			parse_str($id, $query);
+			
+			$html =
+				$this->get(
+					//$this->backend->get_ip(),
+					"https://www.google.com/goto",
+					$query
+				);
+		}else{
+			
+			$html =
+				$this->get(
+					//$this->backend->get_ip(),
+					"https://www.google.com/goto",
+					[
+						"url" => $id
+					]
+				);
+		}
 		
 		$this->fuckhtml->load($html);
 		
