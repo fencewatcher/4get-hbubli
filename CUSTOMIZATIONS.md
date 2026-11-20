@@ -61,6 +61,9 @@ from upstream **only** in this respect:
   single-use slug is consumed at click time rather than during the scrape, the citation URL is
   used when Google shows one, and `/resolver` accepts the full query string. Image/video
   resolution reads the `Location` header, since Google answers `/goto` with a 302 now.
+- `lib/frontend.php` — `drawlink()` takes an optional display label so a result can show the
+  destination URL while the click goes through `/resolver`; favicon and archive links follow the
+  real host. Google results without a citation draw no URL row instead of the resolver blob.
 
 ### 2c. Scraper notes (after the 2026-11-11 sync)
 Upstream rewrote `baidu`, `startpage` and `yep` in this release. Live status of each backend
