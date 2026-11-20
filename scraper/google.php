@@ -1547,6 +1547,7 @@ class google{
 			// get citation text. contains table elements
 			$table = [];
 			$date = null;
+			$url_display = null;
 			
 			$cite =
 				$this->fuckhtml
@@ -1593,12 +1594,10 @@ class google{
 				}
 			}
 			
-			// google's encrypted /goto links can no longer be resolved
-			// server-side, so fall back to the URL shown in the citation
-			if(
-				$encrypted === true &&
-				preg_match('/^\/goto\?url/', $url)
-			){
+			// google's encrypted /goto links carry no destination we can read;
+			// the citation google prints under the result is the only hint we
+			// get, so show it and (when it is not truncated) link straight to it
+			if($encrypted === true){
 				
 				$display = null;
 				
@@ -1617,20 +1616,41 @@ class google{
 						);
 				}
 				
-				// only trust a citation that carries a path, otherwise the
-				// domain alone would land the user on a homepage instead of
-				// the result; those go through the resolver as usual
 				if(
-					$display !== null &&
-					str_contains($display, " › ") &&
+					$display === null ||
 					preg_match(
-						'/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/|$)/i',
+						'/^(?:https?:\/\/)?[a-z0-9-]+(?:\.[a-z0-9-]+)+/i',
 						$display
-					)
+					) !== 1
 				){
 					
+					// google gave us no citation at all; an empty string tells
+					// the renderer to skip the URL row instead of printing the
+					// encrypted resolver target
+					$url_display = "";
+				}else{
+					
+					if(!preg_match('/^https?:\/\//i', $display)){
+						
+						$display = "https://" . $display;
+					}
+					
 					$display = str_replace(" › ", "/", $display);
-					$url = "https://" . $display;
+					
+					$url_display = $display;
+					
+					// google truncates long paths with an ellipsis (sometimes
+					// mid-path), so only send the user there directly when the
+					// path we were shown is complete
+					if(
+						!str_contains($display, "...") &&
+						!str_contains($display, "…") &&
+						parse_url($display, PHP_URL_PATH) !== null &&
+						parse_url($display, PHP_URL_PATH) !== "/"
+					){
+						
+						$url = $display;
+					}
 				}
 			}
 			
@@ -1805,6 +1825,7 @@ class google{
 				"title" => $title,
 				"description" => $description,
 				"url" => $this->redirect_add_url($url),
+				"url_display" => $url_display,
 				"date" => $date,
 				"type" => "web",
 				"thumb" => $thumb,

@@ -252,7 +252,7 @@ class frontend{
 			'<div class="text-result">';
 		
 		// add favicon, link and archive links
-		$payload .= $this->drawlink($site["url"]);
+		$payload .= $this->drawlink($site["url"], $site["url_display"] ?? null);
 		
 		/*
 			Draw title + description + filetype
@@ -501,12 +501,23 @@ class frontend{
 		return $text;
 	}
 	
-	public function drawlink($link){
+	public function drawlink($link, $display = null){
+		
+		// empty string = the destination is unknown (encrypted redirect), so
+		// draw no URL row at all rather than leaking the resolver target
+		if($display === ""){
+			
+			return "";
+		}
+		
+		// $display is what we show the user, $link is where the click goes
+		// (they differ when a scraper only knows a proxy/resolver target)
+		$label = $display ?? $link;
 		
 		/*
 			Add favicon
 		*/
-		$host = parse_url($link);
+		$host = parse_url($label);
 		
 		// special case for when we're not drawing a full url
 		if(!isset($host["host"])){
@@ -538,7 +549,7 @@ class frontend{
 			
 			$esc = substr($esc, 0, 2);
 			
-			$urlencode = urlencode($link);
+			$urlencode = urlencode($label);
 			
 			$payload =
 				'<div class="url">' .
@@ -1037,7 +1048,7 @@ class frontend{
 		/*
 			Draw link
 		*/
-		$parts = explode("/", $link);
+		$parts = explode("/", $label);
 		$clickurl = "";
 		
 		// remove trailing /
@@ -1069,7 +1080,7 @@ class frontend{
 			}
 			
 			$payload .=
-				'<a class="part" href="' . htmlspecialchars($clickurl) . '" rel="noreferrer nofollow" tabindex="-1">' .
+				'<a class="part" href="' . htmlspecialchars($display === null ? $clickurl : $link) . '" rel="noreferrer nofollow" tabindex="-1">' .
 					htmlspecialchars(urldecode($parts[$i])) .
 				'</a>';
 			
