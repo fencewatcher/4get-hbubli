@@ -1617,8 +1617,12 @@ class google{
 						);
 				}
 				
+				// only trust a citation that carries a path, otherwise the
+				// domain alone would land the user on a homepage instead of
+				// the result; those go through the resolver as usual
 				if(
 					$display !== null &&
+					str_contains($display, " › ") &&
 					preg_match(
 						'/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/|$)/i',
 						$display
