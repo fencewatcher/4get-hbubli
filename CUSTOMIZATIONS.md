@@ -53,6 +53,14 @@ from upstream **only** in this respect:
   Contact`), dim status subtext; footer rewritten.
 - `template/about.html`, `template/donate.html` — rewritten copy (neutral tone, instance URL,
   clearer wording).
+- `scraper/google.php` + `resolve/google.php` — **encrypted goto link handling** (2026-11-20).
+  Google now serves every result href as `/goto?url=<opaque>&gsessionid=<...>` and no longer
+  exposes the destination anywhere in the rendered page. Upstream kept the dead `/goto` link
+  (a 404 on this instance). Local fix: the full goto query is preserved (not truncated at the
+  first `&`), results are rewritten to `/resolver?scraper=google&target=<query>` so the
+  single-use slug is consumed at click time rather than during the scrape, the citation URL is
+  used when Google shows one, and `/resolver` accepts the full query string. Image/video
+  resolution reads the `Location` header, since Google answers `/goto` with a 302 now.
 
 ### 2c. Scraper notes (after the 2026-11-11 sync)
 Upstream rewrote `baidu`, `startpage` and `yep` in this release. Live status of each backend
