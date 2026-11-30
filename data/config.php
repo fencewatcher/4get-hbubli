@@ -83,6 +83,17 @@ class config{
 		//["minecraft", 848]
 	];
 	
+	//
+	// HMAC SIGNATURES
+	//
+	// If null, no signatures are added to proxy URLs and resolver targets.
+	// If a hex string, will be used as the secret and signatures will be appended.
+	// Generate one in a PHP session like this: echo bin2hex(random_bytes(32));
+	const HMAC_SECRET = null;
+	
+	// Time the tokens remain valid, in minutes
+	const HMAC_TTL = 720;
+	
 	// If this regex expression matches on the user agent, it blocks the request
 	// Not useful at all against a targetted attack
 	const HEADER_REGEX = '/bot|wget|curl|python-requests|scrapy|go-http-client|ruby|yahoo|spider|qwant|meta/i';
