@@ -5,7 +5,7 @@ class config{
 	// any parameters.
 	
 	// 4get version. Please keep this updated
-	const VERSION = 9;
+	const VERSION = 10;
 	
 	// Will be shown pretty much everywhere.
 	const SERVER_NAME = "4get";
