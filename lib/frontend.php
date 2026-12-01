@@ -507,7 +507,7 @@ class frontend{
 		if($cucked !== null){
 			
 			// attempt to get the host from the cucked URL
-			$host = parse_url($cucked);
+			$host = parse_url(explode(" ", $cucked)[0]);
 			
 			if(isset($host["host"])){
 				
