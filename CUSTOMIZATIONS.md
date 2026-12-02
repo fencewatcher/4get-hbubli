@@ -4,8 +4,8 @@ This is a self-hosted **fork** of 4get (upstream: <https://git.lolcat.ca/lolcat/
 branch `master`, AGPLv3-only). It is **not** the official instance. This file records
 what differs from upstream, so instance changes are never confused with original code.
 
-- **Upstream baseline:** commit `0de82e7`, synced 2026-11-20.
-- **Instance `VERSION`:** 9 — kept equal to upstream's `const VERSION`; never bumped above it.
+- **Upstream baseline:** commit `2b06b1c`, synced 2026-12-02.
+- **Instance `VERSION`:** 10 — kept equal to upstream's `const VERSION`; never bumped above it.
 
 Everything **not** listed below is unmodified upstream source.
 
@@ -25,6 +25,7 @@ Legend: `⚙` instance config · `✎` local source edit · `➕` not in upstrea
 - `PROXY_*` map — scrapers use the `onion` socks5 pool, except `PROXY_GOOGLE` (raw IP) and `PROXY_GOOGLE_ALT` / `PROXY_DAILYMOTION` (false)
 - `ALT_ADDRESSES` (mirrored as `ADDRESSES`, which upstream `ami4get` reads), `INSTANCES` list, `USER_AGENT`, `USER_AGENT_FRIENDLY`
 - 4play session provider: `FPLAY_ENABLE_API`, `FPLAY_EXTERNAL_ENDPOINT`, `FPLAY_PASSWORD`
+- `HMAC_SECRET` (random 32-byte hex) and `HMAC_TTL = 720` — signs `/resolver` targets (upstream 2026-11-27+)
 - `DEFAULT_THEME = "Auto"` (see §2b)
 
 ## 2. Local edits to upstream source ✎
@@ -53,23 +54,23 @@ from upstream **only** in this respect:
   Contact`), dim status subtext; footer rewritten.
 - `template/about.html`, `template/donate.html` — rewritten copy (neutral tone, instance URL,
   clearer wording).
-- `scraper/google.php` + `resolve/google.php` — **encrypted goto link handling** (2026-11-20).
-  Google now serves every result href as `/goto?url=<opaque>&gsessionid=<...>` and no longer
-  exposes the destination anywhere in the rendered page. Upstream kept the dead `/goto` link
-  (a 404 on this instance). Local fix: the full goto query is preserved (not truncated at the
-  first `&`), results are rewritten to `/resolver?scraper=google&target=<query>` so the
-  single-use slug is consumed at click time rather than during the scrape, the citation URL is
-  used when Google shows one, and `/resolver` accepts the full query string. Image/video
-  resolution reads the `Location` header, since Google answers `/goto` with a 302 now.
-- `lib/frontend.php` — `drawlink()` takes an optional display label so a result can show the
-  destination URL while the click goes through `/resolver`; favicon and archive links follow the
-  real host. Google results without a citation draw no URL row instead of the resolver blob.
+- `scraper/google.php` + `resolve/google.php` — **encrypted goto link handling** (revised 2026-12-02).
+  Upstream (`0e5258a`/`eca698c`, 2026-11-27) now ships its own goto handling: result links are
+  rewritten to `/resolver?scraper=google&target=<slug>&sig=<hmac>`, cucked destination URLs are
+  parsed and displayed, and `resolve/google.php` verifies an HMAC signature. Most of the earlier
+  local patch series was therefore dropped. The remaining local delta is one bug fix: upstream's
+  regex `/^\/goto\?url=([^&]+)/` truncates the slug at the first `&`, dropping Google's
+  `gsessionid`; here it is `/^\/goto\?(url=.+)$/`, the full query is URL-encoded into `target`
+  and signed, and `resolve/google.php` `parse_str`s a `url=...&gsessionid=...` target before
+  calling `/goto`. The Auto banner hook is the only other functional change in `lib/frontend.php`.
 
-### 2c. Scraper notes (after the 2026-11-11 sync)
+### 2c. Scraper notes (after the 2026-12-02 sync)
 Upstream rewrote `baidu`, `startpage` and `yep` in this release. Live status of each backend
 as verified from the instance:
 
 - Working: `google`, `mwmbl`, `degoog`.
+- Upstream added Brave API support (`BRAVE_USE_API`, off here), WikiWix archives, and rewrote
+  the DuckDuckGo scraper — ddg now works through its JSON endpoint with a browser-ish cookie set.
 - **`yep` now needs an API key** — upstream switched to `platform.yep.com/api/search`, which
   rejects anonymous use (`Failed to fetch JSON`). Upstream ships `data/api_keys/yep.txt` as a
   placeholder (`# Paste Yep API keys here`); no code reads it yet, so yep stays broken until
@@ -109,4 +110,4 @@ diff -rq --exclude=.git --exclude=.DS_Store \
 ```
 Files whose diff removes profane words are the §2a scrub (cosmetic only).
 
-_Last verified 2026-11-11 against upstream `aa818ac`._
+_Last verified 2026-12-02 against upstream `2b06b1c`._

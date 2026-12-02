@@ -248,11 +248,20 @@ class frontend{
 	
 	public function drawtextresult($site, $greentext = null, $duration = null, $keywords, $tabindex = true, $customhtml = null){
 		
-		$payload =
-			'<div class="text-result">';
+		$payload = '<div class="text-result">';
 		
 		// add favicon, link and archive links
-		$payload .= $this->drawlink($site["url"], $site["url_display"] ?? null);
+		
+		// add cucked URL if /resolver is present
+		$cucked =
+			isset($site["cuckurl"]) &&
+			preg_match(
+				'/\/resolver/',
+				$site["url"]
+			) !== 0 ?
+			$site["cuckurl"] : null;
+		
+		$payload .= $this->drawlink($site["url"], $cucked);
 		
 		/*
 			Draw title + description + filetype
@@ -304,7 +313,7 @@ class frontend{
 				$payload .=
 					'</div>';
 			}
-			
+		
 		$payload .=
 			'<div class="title">';
 		
@@ -501,23 +510,25 @@ class frontend{
 		return $text;
 	}
 	
-	public function drawlink($link, $display = null){
-		
-		// empty string = the destination is unknown (encrypted redirect), so
-		// draw no URL row at all rather than leaking the resolver target
-		if($display === ""){
-			
-			return "";
-		}
-		
-		// $display is what we show the user, $link is where the click goes
-		// (they differ when a scraper only knows a proxy/resolver target)
-		$label = $display ?? $link;
+	public function drawlink(string $link, $cucked = null){
 		
 		/*
 			Add favicon
 		*/
-		$host = parse_url($label);
+		$f404_host = "404";
+		
+		if($cucked !== null){
+			
+			// attempt to get the host from the cucked URL
+			$host = parse_url(explode(" ", $cucked)[0]);
+			
+			if(isset($host["host"])){
+				
+				$f404_host = "https://" . $host["host"];
+			}
+		}
+		
+		$host = parse_url($link);
 		
 		// special case for when we're not drawing a full url
 		if(!isset($host["host"])){
@@ -525,7 +536,7 @@ class frontend{
 			$payload =
 				'<div class="url">' .
 					'<button class="favicon" tabindex="-1">' .
-						'<img src="/favicon?s=404" alt="xx">' .
+						'<img src="/favicon?s=' . urlencode($f404_host) . '" alt="xx">' .
 					'</button>';
 		}else{
 			
@@ -549,12 +560,12 @@ class frontend{
 			
 			$esc = substr($esc, 0, 2);
 			
-			$urlencode = urlencode($label);
+			$urlencode = urlencode($link);
 			
 			$payload =
 				'<div class="url">' .
 					'<button class="favicon" tabindex="-1">' .
-						'<img src="/favicon?s=' . htmlspecialchars($host["scheme"] . "://" . $host["host"]) . '" alt="' . htmlspecialchars($esc) . '">' .
+						'<img src="/favicon?s=' . urlencode($host["scheme"] . "://" . $host["host"]) . '" alt="' . htmlspecialchars($esc) . '">' .
 						//'<img src="/404.php" alt="' . htmlspecialchars($esc) . '">' .
 					'</button>' .
 					'<div class="favicon-dropdown">';
@@ -1005,12 +1016,6 @@ class frontend{
 							"title" => "Archive.ph"
 						],
 						[
-							"url" => "https://yandex.com/search/?text=" . urlencode("url:" . $link),
-							"favicon" => "yandex.com",
-							"favicon_alt" => "ya",
-							"title" => "Yandex cache"
-						],
-						[
 							"url" => "https://ghostarchive.org/search?term=" . $urlencode,
 							"favicon" => "ghostarchive.org",
 							"favicon_alt" => "gh",
@@ -1027,6 +1032,12 @@ class frontend{
 							"favicon" => "megalodon.jp",
 							"favicon_alt" => "me",
 							"title" => "Megalodon"
+						],
+						[
+							"url" => "https://archive.wikiwix.com/cache/?url=" . $urlencode,
+							"favicon" => "archive.wikiwix.com",
+							"favicon_alt" => "ar",
+							"title" => "Wikiwix archive"
 						],
 						[
 							"url" => "https://www.webcitation.org/query?url=" . $urlencode,
@@ -1048,46 +1059,51 @@ class frontend{
 		/*
 			Draw link
 		*/
-		$parts = explode("/", $label);
-		$clickurl = "";
-		
-		// remove trailing /
-		$c = count($parts) - 1;
-		if($parts[$c] == ""){
+		if($cucked === null){
+			$parts = explode("/", $link);
+			$clickurl = "";
 			
-			$parts[$c - 1] = $parts[$c - 1] . "/";
-			unset($parts[$c]);
-		}
-		
-		// merge https://site together
-		if(isset($host["host"])){
-			$parts = [
-				$parts[0] . $parts[1] . '//' . $parts[2],
-				...array_slice($parts, 3, count($parts) - 1)
-			];
-		}
-		
-		$c = count($parts);
-		for($i=0; $i<$c; $i++){
-			
-			if($i !== 0){ $clickurl .= "/"; }
-			
-			$clickurl .= $parts[$i];
-			
-			if($i === $c - 1){
+			// remove trailing /
+			$c = count($parts) - 1;
+			if($parts[$c] == ""){
 				
-				$parts[$i] = rtrim($parts[$i], "/");
+				$parts[$c - 1] = $parts[$c - 1] . "/";
+				unset($parts[$c]);
 			}
 			
-			$payload .=
-				'<a class="part" href="' . htmlspecialchars($display === null ? $clickurl : $link) . '" rel="noreferrer nofollow" tabindex="-1">' .
-					htmlspecialchars(urldecode($parts[$i])) .
-				'</a>';
-			
-			if($i !== $c - 1){
-				
-				$payload .= '<span class="separator"></span>';
+			// merge https://site together
+			if(isset($host["host"])){
+				$parts = [
+					$parts[0] . $parts[1] . '//' . $parts[2],
+					...array_slice($parts, 3, count($parts) - 1)
+				];
 			}
+			
+			$c = count($parts);
+			for($i=0; $i<$c; $i++){
+				
+				if($i !== 0){ $clickurl .= "/"; }
+				
+				$clickurl .= $parts[$i];
+				
+				if($i === $c - 1){
+					
+					$parts[$i] = rtrim($parts[$i], "/");
+				}
+				
+				$payload .=
+					'<a class="part" href="' . htmlspecialchars($clickurl) . '" rel="noreferrer nofollow" tabindex="-1">' .
+						htmlspecialchars(urldecode($parts[$i])) .
+					'</a>';
+				
+				if($i !== $c - 1){
+					
+					$payload .= '<span class="separator"></span>';
+				}
+			}
+		}else{
+			
+			$payload .= '<a class="url-cucked" href="' . $link . '" rel="noreferrer nofollow" tabindex="-1" title="This URL was cucked by the upstream search engine. The full URL is only available by following their redirect endpoint. 4get will proxy your click to prevent tracking.">' . htmlspecialchars($cucked) . '</a>';
 		}
 		
 		return $payload . '</div>';
@@ -1173,7 +1189,7 @@ class frontend{
 						"ddg" => "DuckDuckGo",
 						"yandex" => "Yandex",
 						"brave" => "Brave",
-						"google" => "Google",
+						//"google" => "Google",
 						"google_api" => "Google API",
 						"google_cse" => "Google CSE",
 						"yahoo_japan" => "Yahoo! JAPAN",
@@ -1208,7 +1224,7 @@ class frontend{
 						"ddg" => "DuckDuckGo",
 						"brave" => "Brave",
 						"yandex" => "Yandex",
-						"google" => "Google",
+						//"google" => "Google",
 						"yahoo_japan" => "Yahoo! JAPAN",
 						"startpage" => "Startpage",
 						"naver" => "Naver",
@@ -1226,7 +1242,7 @@ class frontend{
 					"option" => [
 						"ddg" => "DuckDuckGo",
 						"brave" => "Brave",
-						"google" => "Google",
+						//"google" => "Google",
 						"yahoo_japan" => "Yahoo! JAPAN",
 						"startpage" => "Startpage",
 						//"mojeek" => "Mojeek",
@@ -1239,8 +1255,7 @@ class frontend{
 				$filters["scraper"] = [
 					"display" => "Scraper",
 					"option" => [
-						"sc" => "SoundCloud",
-						"swisscows" => "Swisscows (SoundCloud)"
+						"sc" => "SoundCloud"
 						//"spotify" => "Spotify"
 					]
 				];

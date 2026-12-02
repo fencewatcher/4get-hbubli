@@ -62,7 +62,14 @@ class google{
 		return $data;
 	}
 	
-	function resolve($id){
+	function resolve($id, $signature){
+		
+		$sig_status = $this->backend->hmac_verify(4, "google,{$id}", $signature);
+		
+		if($sig_status["valid"] === false){
+			
+			throw new Exception("[Signature] " . $sig_status["reason"]);
+		}
 		
 		// google's encrypted links now carry a gsessionid alongside the url
 		// parameter; the scraper hands us the full query string in that case

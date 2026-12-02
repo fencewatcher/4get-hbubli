@@ -35,18 +35,21 @@ class ddg{
 			case self::req_web:
 				$headers =
 					["User-Agent: " . config::USER_AGENT,
-					"Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+					"Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 					"Accept-Language: en-US,en;q=0.9",
-					"Accept-Encoding: gzip",
+					"Accept-Encoding: gzip, deflate, br, zstd",
+					"Referer: https://duckduckgo.com/",
 					"DNT: 1",
 					"Sec-GPC: 1",
 					"Connection: keep-alive",
+					"Cookie: ah=wt-wt; bj=1; dcm=3; dcs=1; l=wt-wt; p=-2; ax=v556-4",
 					"Upgrade-Insecure-Requests: 1",
 					"Sec-Fetch-Dest: document",
 					"Sec-Fetch-Mode: navigate",
 					"Sec-Fetch-Site: same-origin",
 					"Sec-Fetch-User: ?1",
-					"Priority: u=0, i"];
+					"Priority: u=0, i",
+					"TE: trailers"];
 				break;
 			
 			case self::req_xhr:
@@ -368,11 +371,15 @@ class ddg{
 			return $this->web_full($get, [$raw_data[1], $proxy]);
 		}else{
 			
+			// temporary fix
+			//return $this->web_html($get);
+			
 			// we have $get["s"]
 			if(
 				strpos($get["s"], "email") !== false || // contains word "email" ?? lol
 				strpos($get["s"], "\"") !== false || // contains quotes
-				strpos($get["s"], ":") !== false // contains potential site: operator or whatever
+				strpos($get["s"], ":") !== false || // contains potential site: operator or whatever
+				strpos($get["s"], "@") !== false // contains @
 			){
 				
 				return $this->web_html($get);
@@ -897,7 +904,8 @@ class ddg{
 			throw new Exception("Failed to fetch d.js");
 		}
 		
-				//echo htmlspecialchars($js);
+		//$js = file_get_contents("scraper/fuck.js");
+		//echo htmlspecialchars($js);
 		
 		$js_tmp =
 			preg_split(
@@ -1110,12 +1118,46 @@ class ddg{
 			if(isset($item["n"])){
 				
 				// get NPT
+				/*
 				$out["npt"] =
 					$this->backend->store(
 						"1," . $item["n"],
 						"web",
 						$proxy
-					);
+					);*/
+				
+				$items = parse_url($item["n"]);
+				
+				if(isset($items["query"])){
+					
+					parse_str($items["query"], $items);
+					
+					$payload = [
+						"q" => $items["q"],
+						"s" => "10",
+						"nextParams" => "",
+						"v" => "l",
+						"o" => "json",
+						"dc" => "11",
+						"api" => "d.js",
+						"vqd" => $items["vqd"],
+						"kl" => $get_filters["kl"],
+						"q" => $items["q"]
+					];
+					
+					if(isset($get_filters["df"])){
+						
+						$payload["df"] = $get_filters["df"];
+					}
+					
+					$out["npt"] =
+						$this->backend->store(
+							"0," . json_encode($payload),
+							"web",
+							$proxy
+						);
+				}
+				
 				continue;
 			}
 		}
@@ -2499,7 +2541,7 @@ class ddg{
 				$start = $tag["endPos"];
 			}
 			
-			// dump out remainder
+			// shit out remainder
 			$description[] = [
 				"type" => "text",
 				"value" =>

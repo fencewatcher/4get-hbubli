@@ -628,7 +628,7 @@ class google{
 		
 		if(
 			preg_match(
-				'/^\/goto\?(url=.+)$/',
+				'/^\/goto\?url=([^&]+)/',
 				$url,
 				$slug
 			) === 1
@@ -642,22 +642,6 @@ class google{
 			];
 		}
 		
-		elseif(
-			preg_match(
-				'/https?:\/\/share\.google\/([^"]+)+/',
-				$url,
-				$link_regex
-			) === 1
-		){
-			
-			// share.google
-			$this->urls_to_resolve[] = [
-				"replace" => $replace,
-				"slug" => $link_regex[1],
-				"type" => "share"
-			];
-		}
-		
 		// rest is ignored, since its not a redirect
 		
 		// always return url
@@ -668,87 +652,7 @@ class google{
 		
 		$curlproc = curl_init();
 		
-		curl_setopt($curlproc, CURLOPT_URL, "https://www.google.com/goto?" . $slug);
-		
-		curl_setopt($curlproc, CURLOPT_ENCODING, ""); // default encoding
-		curl_setopt($curlproc, CURLOPT_HTTPHEADER,
-			["User-Agent: " . config::USER_AGENT,
-			"Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-			"Accept-Language: en-US,en;q=0.5",
-			"Accept-Encoding: gzip, deflate, br, zstd",
-			"DNT: 1",
-			"Sec-GPC: 1",
-			"Connection: keep-alive",
-			"Upgrade-Insecure-Requests: 1",
-			"Sec-Fetch-Dest: document",
-			"Sec-Fetch-Mode: navigate",
-			"Sec-Fetch-Site: none",
-			"Sec-Fetch-User: ?1",
-			"Priority: u=0, i"]
-		);
-		
-		curl_setopt($curlproc, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($curlproc, CURLOPT_SSL_VERIFYHOST, 2);
-		curl_setopt($curlproc, CURLOPT_SSL_VERIFYPEER, true);
-		curl_setopt($curlproc, CURLOPT_CONNECTTIMEOUT, 30);
-		curl_setopt($curlproc, CURLOPT_TIMEOUT, 30);
-		
-		//$this->backend->assign_proxy($curlproc, $this->backend->get_ip(null, true));
-		
-		curl_multi_add_handle($this->proc, $curlproc);
-		$this->handles[] = [
-			"replacement" => $url,
-			"handle" => $curlproc
-		];
-		
-		return $url;
-	}
-	
-	private function urlfuck_shareservice($url, $slug){
-		
-		$curlproc = curl_init();
-		
-		curl_setopt($curlproc, CURLOPT_URL, "https://www.google.com/httpservice/retry/SearchApiService/GetShortenedKpSharingUrl?udm=14&reqpld=[[[\"/goto?url%3D" . rawurlencode($slug) . "\"],1,null,null,null,null,35,[\"st\"]]]&msc=gwsrpc");
-		
-		curl_setopt($curlproc, CURLOPT_ENCODING, ""); // default encoding
-		curl_setopt($curlproc, CURLOPT_HTTPHEADER,
-			["User-Agent: " . config::USER_AGENT,
-			"Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-			"Accept-Language: en-US,en;q=0.5",
-			"Accept-Encoding: gzip, deflate, br, zstd",
-			"DNT: 1",
-			"Sec-GPC: 1",
-			"Connection: keep-alive",
-			"Upgrade-Insecure-Requests: 1",
-			"Sec-Fetch-Dest: document",
-			"Sec-Fetch-Mode: navigate",
-			"Sec-Fetch-Site: none",
-			"Sec-Fetch-User: ?1",
-			"Priority: u=0, i"]
-		);
-		
-		curl_setopt($curlproc, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($curlproc, CURLOPT_SSL_VERIFYHOST, 2);
-		curl_setopt($curlproc, CURLOPT_SSL_VERIFYPEER, true);
-		curl_setopt($curlproc, CURLOPT_CONNECTTIMEOUT, 30);
-		curl_setopt($curlproc, CURLOPT_TIMEOUT, 30);
-		
-		//$this->backend->assign_proxy($curlproc, $this->backend->get_ip(null, true));
-		
-		curl_multi_add_handle($this->proc, $curlproc);
-		$this->handles[] = [
-			"replacement" => $url,
-			"handle" => $curlproc
-		];
-		
-		return $url;
-	}
-	
-	private function urlfuck_share($url, $slug){
-		
-		$curlproc = curl_init();
-		
-		curl_setopt($curlproc, CURLOPT_URL, "https://www.google.com/share.google?q=" . rawurlencode($slug));
+		curl_setopt($curlproc, CURLOPT_URL, "https://www.google.com/goto?url=" . rawurlencode($slug));
 		
 		curl_setopt($curlproc, CURLOPT_ENCODING, ""); // default encoding
 		curl_setopt($curlproc, CURLOPT_HTTPHEADER,
@@ -806,32 +710,11 @@ class google{
 		// if we reach this, we're done downloading garbage
 		//
 		
-		// parse redirect values & create data payload
+		// parse redirect values & create data shit
 		$keys = [];
 		$replacements = [];
 		
 		for($i=0; $i<count($this->handles); $i++){
-			
-			// google answers /goto with a 302 instead of an HTML page nowadays,
-			// so prefer the Location header when there is one
-			$redirect =
-				curl_getinfo(
-					$this->handles[$i]["handle"],
-					CURLINFO_REDIRECT_URL
-				);
-			
-			if(
-				is_string($redirect) &&
-				preg_match(
-					"/^(https?:|)\\/\\//",
-					$redirect
-				)
-			){
-				
-				$keys[] = $this->handles[$i]["replacement"];
-				$replacements[] = $redirect;
-				continue;
-			}
 			
 			$this->fuckhtml->load(
 				curl_multi_getcontent(
@@ -849,140 +732,6 @@ class google{
 				
 				// failed to find link, will serve a resolver target as fallback
 				$fallback = true;
-				$query = explode("?", $this->handles[$i]["replacement"], 2);
-				$link = "/resolver?scraper=google&target=" . rawurlencode($query[1] ?? "");
-			}else{
-				
-				$fallback = false;
-				$link =
-					$this->fuckhtml
-					->getTextContent(
-						$a[0]["attributes"]["href"]
-					);
-			}
-			
-			if(
-				(
-					$fallback === false &&
-					preg_match(
-						'/^(https?:|)\/\//',
-						$link
-					)
-				) ||
-				$fallback === true
-			){
-				
-				$keys[] = $this->handles[$i]["replacement"];
-				$replacements[] = $link;
-			}
-		}
-		
-		$this->recursive_replace($keys, $replacements, $scraped_data);
-		
-		curl_multi_close($this->proc);
-	}
-	
-	private function resolve_share(&$scraped_data){
-		
-		foreach($this->urls_to_resolve as $item){
-			
-			$this->urlfuck_shareservice($item["replace"], $item["slug"]);
-		}
-		
-		do{
-			do{
-				$status = curl_multi_exec($this->proc, $active);
-			}while($status === CURLM_CALL_MULTI_PERFORM);
-
-			if($active){
-				curl_multi_select($this->proc);
-			}
-
-		}while($active && $status === CURLM_OK);
-		
-		//
-		// if we reach this, we're done downloading garbage
-		//
-		
-		// get the share links
-		$this->urls_to_resolve = [];
-		
-		for($i=0; $i<count($this->handles); $i++){
-			
-			$html = curl_multi_getcontent($this->handles[$i]["handle"]);
-			
-			if(
-				preg_match(
-					'/https?:\/\/share\.google\/(?:[^"]+)/',
-					$html,
-					$link_regex
-				) !== 1
-			){
-				
-				// failed to find link, will serve a resolver target as fallback
-				$fallback = true;
-				$slug = explode("url=", $this->handles[$i]["replacement"]);
-				$link = "/resolver?scraper=google&target=" . rawurlencode($slug[1]);
-			}else{
-				
-				$fallback = false;
-				$link = $link_regex[0];
-			}
-			
-			if(
-				(
-					$fallback === false &&
-					preg_match(
-						'/^(https?:|)\/\//',
-						$link
-					)
-				) ||
-				$fallback === true
-			){
-				
-				$this->redirect_add_url($link, $this->handles[$i]["replacement"]);
-			}
-		}
-		
-		// resolve shareable urls
-		$this->init_multi_curl();
-		
-		foreach($this->urls_to_resolve as $item){
-			
-			$this->urlfuck_share($item["replace"], $item["slug"]);
-		}
-		
-		do{
-			do{
-				$status = curl_multi_exec($this->proc, $active);
-			}while($status === CURLM_CALL_MULTI_PERFORM);
-
-			if($active){
-				curl_multi_select($this->proc);
-			}
-
-		}while($active && $status === CURLM_OK);
-		
-		// parse downloaded garbage
-		$keys = [];
-		$replacements = [];
-		
-		for($i=0; $i<count($this->handles); $i++){
-			
-			$html = curl_multi_getcontent($this->handles[$i]["handle"]);
-			
-			$this->fuckhtml->load($html);
-			
-			$a =
-				$this->fuckhtml
-				->getElementsByTagName(
-					"a"
-				);
-			
-			if(count($a) === 0){
-				
-				// failed to find link, will serve a resolver target as fallback
-				$fallback = true;
 				$slug = explode("url=", $this->handles[$i]["replacement"]);
 				$link = "/resolver?scraper=google&target=" . rawurlencode($slug[1]);
 			}else{
@@ -1014,37 +763,6 @@ class google{
 		$this->recursive_replace($keys, $replacements, $scraped_data);
 		
 		curl_multi_close($this->proc);
-	}
-	
-	private function goto_to_resolver(&$scraped_data){
-		
-		// google's encrypted goto slugs can only be resolved once, so
-		// resolving them here would burn the slug. hand them to our own
-		// resolver and let it fetch google when the link is clicked
-		$keys = [];
-		$replacements = [];
-		
-		foreach($this->urls_to_resolve as $item){
-			
-			if($item["type"] !== "goto"){
-				
-				continue;
-			}
-			
-			$keys[] = $item["replace"];
-			$replacements[] =
-				"/resolver?scraper=google&target=" .
-				rawurlencode($item["slug"]);
-		}
-		
-		$this->urls_to_resolve = [];
-		
-		if(count($keys) === 0){
-			
-			return;
-		}
-		
-		$this->recursive_replace($keys, $replacements, $scraped_data);
 	}
 	
 	private function recursive_replace(&$keys, &$replacements, &$pointer){
@@ -1110,7 +828,7 @@ class google{
 			$params = [
 				"q" => $get["s"],
 				"hl" => "en",
-				"udm" => 14
+				//"udm" => 14
 			];
 			
 			// country
@@ -1173,7 +891,7 @@ class google{
 			$html = &$data["data"];
 			$container = &$data["container"];
 			//file_put_contents("scraper/google-jp.html", $html);
-			//$html = file_get_contents("scraper/google.html");
+			//$html = file_get_contents("scraper/doc1.html");
 			//$container = "";
 		}
 		
@@ -1253,7 +971,7 @@ class google{
 			$encoded_links = [];
 		}
 		
-		// get the "did you mean" data
+		// get the "did you mean" bullshit
 		$taw =
 			$this->fuckhtml
 			->getElementById("taw");
@@ -1386,7 +1104,7 @@ class google{
 					}
 					
 					// sometimes the link is an encrypted redirect, handle redirection securely
-					$notices[] = $this->redirect_add_url($link);
+					$notices[] = $this->convert_goto_to_resolver($link);
 				}
 			}
 			
@@ -1499,16 +1217,12 @@ class google{
 					$url[0]["attributes"]["href"]
 				);
 			
-			$encrypted = false;
-			
 			if(
 				preg_match(
 					'/^\/goto\?url/',
 					$url
 				)
 			){
-				
-				$encrypted = true;
 				
 				// encrypted url detected
 				// get reference div
@@ -1532,10 +1246,7 @@ class google{
 						$ref = explode(";", $r["attributes"]["jsdata"]);
 						$ref = $ref[count($ref) - 1];
 						
-						if(
-							isset($encoded_links[$ref][32][3][0]) &&
-							preg_match('/^\/goto\?url/', $encoded_links[$ref][32][3][0]) !== 1
-						){
+						if(isset($encoded_links[$ref][32][3][0])){
 							
 							$url = $encoded_links[$ref][32][3][0];
 						}
@@ -1547,13 +1258,40 @@ class google{
 			// get citation text. contains table elements
 			$table = [];
 			$date = null;
-			$url_display = null;
 			
 			$cite =
 				$this->fuckhtml
 				->getElementsByTagName("cite");
 			
+			$cuckurl = null;
+			
 			if(isset($cite[0])){
+				
+				//
+				// get cucked URL
+				//
+				$cite_conv =
+					$this->fuckhtml
+					->getTextContent(
+						$cite[0]
+					);
+				
+				// is it a cucked URL?
+				if(
+					preg_match(
+						'/^http/',
+						$cite_conv
+					) !== 0
+				){
+					
+					// https://www.sleepfoundation.org › ... › ASMR for Sleep
+					$cuckurl =
+						preg_replace(
+							'/ *› */',
+							"/",
+							$cite_conv
+						);
+				}
 				
 				$texts =
 					explode(
@@ -1588,68 +1326,68 @@ class google{
 							continue;
 						}
 						
-						// anything else?
+						// table elements
 						$table[ucfirst($probe[2])] = trim($probe[1]);
 					}
 				}
 			}
 			
-			// google's encrypted /goto links carry no destination we can read;
-			// the citation google prints under the result is the only hint we
-			// get, so show it and (when it is not truncated) link straight to it
-			if($encrypted === true){
+			if($cuckurl === null){
 				
-				$display = null;
+				// failed to get a valid URL
+				// lets create some make believe URL
 				
-				if(isset($cite[0])){
+				$website_name =
+					$this->fuckhtml
+					->getElementsByClassName(
+						$this->getstyle([
+							"color" => "var(" . $this->getcolorvar("#16171a") . ")",
+							"font-size" => "var(--zng88)",
+							"display" => "block",
+							"line-height" => "20px",
+							"white-space" => "nowrap",
+							"overflow-x" => "hidden",
+							"text-overflow" => "ellipsis",
+							"width" => "auto",
+							"font-family" => "google sans,sans-serif"
+						]),
+						"span"
+					);
+				
+				if(count($website_name) !== 0){
 					
-					$display =
-						trim(
-							preg_replace(
-								'/\s+/',
-								" ",
-								$this->fuckhtml
-								->getTextContent(
-									$cite[0]
-								)
+					$website_name =
+						html_entity_decode(
+							$website_name[0]["innerHTML"]
+						);
+					
+					$website_name = explode("·", $website_name, 2);
+					
+					// replacing spaces should take care of "stack overflow"
+					$website_domain =
+						str_replace(
+							" ",
+							"",
+							trim(
+								strtolower(
+									$website_name[0]
+								),
+								" \t\n\r\0\x0B\xC2\xA0"
 							)
 						);
-				}
-				
-				if(
-					$display === null ||
-					preg_match(
-						'/^(?:https?:\/\/)?[a-z0-9-]+(?:\.[a-z0-9-]+)+/i',
-						$display
-					) !== 1
-				){
 					
-					// google gave us no citation at all; an empty string tells
-					// the renderer to skip the URL row instead of printing the
-					// encrypted resolver target
-					$url_display = "";
-				}else{
-					
-					if(!preg_match('/^https?:\/\//i', $display)){
+					// @todo find more TLDs, but i think theres just twitch thats weird
+					switch($website_domain){
 						
-						$display = "https://" . $display;
+						case "twitch": $website_domain = "twitch.tv"; break;
+						default: $website_domain = "{$website_domain}.com";
 					}
 					
-					$display = str_replace(" › ", "/", $display);
+					$cuckurl = "https://" . $website_domain;
 					
-					$url_display = $display;
-					
-					// google truncates long paths with an ellipsis (sometimes
-					// mid-path), so only send the user there directly when the
-					// path we were shown is complete
-					if(
-						!str_contains($display, "...") &&
-						!str_contains($display, "…") &&
-						parse_url($display, PHP_URL_PATH) !== null &&
-						parse_url($display, PHP_URL_PATH) !== "/"
-					){
+					if(isset($website_name[1])){
 						
-						$url = $display;
+						$cuckurl .= "/" . trim($website_name[1], " \t\n\r\0\x0B\xC2\xA0");
 					}
 				}
 			}
@@ -1724,30 +1462,6 @@ class google{
 							
 							$t = trim(html_entity_decode($t));
 							
-							if(preg_match("/\p{Sc}/u", $t)){
-								
-								$table["Price"] = $t;
-								continue;
-							}
-							
-							if(str_contains($t, "stock")){
-								
-								$table["Stock"] = $t;
-								continue;
-							}
-							
-							if(str_contains($t, "return")){
-								
-								$table["Returns"] = $t;
-								continue;
-							}
-							
-							if(str_contains($t, "delivery")){
-								
-								$table["Delivery"] = $t;
-								continue;
-							}
-							
 							// 5.0(590,004)
 							if(preg_match('/^([0-9kmb\/%.,]+) *(\([0-9kmb,.]+\))?/', $t, $match)){
 								
@@ -1817,15 +1531,15 @@ class google{
 						$this->fuckhtml
 						->getTextContent($sublink),
 					"date" => null,
-					"url" => $this->redirect_add_url($sublink_url)
+					"url" => $this->convert_goto_to_resolver($sublink_url)
 				];
 			}
 			
 			$out["web"][] = [
 				"title" => $title,
 				"description" => $description,
-				"url" => $this->redirect_add_url($url),
-				"url_display" => $url_display,
+				"url" => $this->convert_goto_to_resolver($url),
+				"cuckurl" => $cuckurl,
 				"date" => $date,
 				"type" => "web",
 				"thumb" => $thumb,
@@ -1834,9 +1548,8 @@ class google{
 			];
 		}
 		
-		// google now hides every result URL behind an encrypted /goto link
-		// and no longer exposes the real URL in the page data
-		$this->goto_to_resolver($out);
+		// no longer possible
+		//$this->resolve_gotos($out);
 		
 		return $out;
 	}
@@ -1879,8 +1592,8 @@ class google{
 			
 			$params = [
 				"q" => $search,
-				"udm" => "2", // get images
-				"start" => 0
+				"tbm" => "isch", // get images
+				//"start" => 0
 			];
 			
 			// country (image search uses cr instead of gl)
@@ -1890,7 +1603,7 @@ class google{
 			}
 			
 			// nsfw
-			$params["safe"] = $nsfw == "yes" ? "off" : "active";
+			//$params["safe"] = $nsfw == "yes" ? "off" : "active";
 			
 			// generate tbs
 			$tbs = [];
@@ -2082,6 +1795,7 @@ class google{
 				);
 		}
 		
+		// somehow still works? gotta keep an eye on it
 		$this->resolve_gotos($out);
 		
 		return $out;
@@ -2115,7 +1829,7 @@ class google{
 			$params = [
 				"q" => $search,
 				"udm" => "7",
-				"hl" => "en"
+				//"hl" => "en"
 			];
 			
 			// country
@@ -2486,11 +2200,12 @@ class google{
 				"duration" => $duration,
 				"views" => null,
 				"thumb" => $thumb,
-				"url" => $this->redirect_add_url($url)
+				"url" => $this->convert_goto_to_resolver($url)
 			];
 		}
 		
-		$this->resolve_share($out);
+		// does not work
+		//$this->resolve_gotos($out);
 		
 		return $out;
 	}
@@ -2530,7 +2245,7 @@ class google{
 			$params = [
 				"q" => $search,
 				"tbm" => "nws",
-				"hl" => "en"
+				//"hl" => "en"
 			];
 			
 			// country
@@ -2849,14 +2564,15 @@ class google{
 				"date" => $date,
 				"thumb" => $thumb,
 				"url" =>
-					$this->redirect_add_url(
+					$this->convert_goto_to_resolver(
 						$a["attributes"]
 						["href"]
 					)
 			];
 		}
 		
-		$this->resolve_share($out);
+		// does not work
+		//$this->resolve_gotos($out);
 		
 		return $out;
 	}
@@ -3379,6 +3095,25 @@ class google{
 	function base64url_encode($data){
 		
 		return rtrim(strtr(base64_encode($data), "+/", "-_"), "=");
+	}
+	
+	private function convert_goto_to_resolver($url){
+		
+		if(
+			preg_match(
+				// LOCAL: keep the whole goto query. Google appends gsessionid
+				// alongside url=, and truncating it breaks resolution.
+				'/^\/goto\?(url=.+)$/',
+				$url,
+				$slug
+			) === 1
+		){
+			
+			return "/resolver?scraper=google&target=" . rawurlencode($slug[1]) . "&sig=" . $this->backend->hmac_sign(4, "google,{$slug[1]}");
+		}
+		
+		// we got a normal URL, yay yipee
+		return $url;
 	}
 	
 	private function detect_sorry(){

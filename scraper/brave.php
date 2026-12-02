@@ -473,6 +473,8 @@ class brave{
 		$this->fuckhtml->load($html);
 		$datas = $this->get_js();
 		
+		//print_r($datas);
+		
 		$has_found_body = false;
 		
 		foreach($datas as $data){
@@ -537,7 +539,7 @@ class brave{
 										$cluster["description"]
 									)
 								),
-							"url" => $cluster["url"],
+							"url" => $this->convert_goto_to_resolver($cluster["url"]),
 							"date" => null
 						];
 					}
@@ -554,7 +556,7 @@ class brave{
 						$sublink[] = [
 							"title" => $this->titledots($r["title"]),
 							"description" => null,
-							"url" => $r["url"],
+							"url" => $this->convert_goto_to_resolver($r["url"]),
 							"date" => null
 						];
 					}
@@ -864,7 +866,15 @@ class brave{
 								$result["description"]
 							)
 						),
-					"url" => $result["url"],
+					"url" => $this->convert_goto_to_resolver($result["url"]),
+					"cuckurl" =>
+						$result["meta_url"]["scheme"] . "://" .
+						$result["meta_url"]["hostname"] .
+						preg_replace(
+							'/ *› */',
+							"/",
+							$result["meta_url"]["path"]
+						),
 					"date" => $date,
 					"type" => "web",
 					"thumb" => $thumb,
@@ -954,7 +964,7 @@ class brave{
 								
 								$description[] = [
 									"type" => "link",
-									"url" => $rating["profile"]["url"],
+									"url" => $this->convert_goto_to_resolver($rating["profile"]["url"]),
 									"value" => $rating["profile"]["name"]
 								];
 								
@@ -1006,7 +1016,9 @@ class brave{
 							$sublink[
 								$this->fuckhtml->getTextContent($name)
 							] =
-								$this->fuckhtml->getTextContent($row["url"]);
+								$this->fuckhtml->getTextContent(
+									$this->convert_goto_to_resolver($row["url"])
+								);
 						}
 					}
 					
@@ -1025,7 +1037,7 @@ class brave{
 					$out["answer"][] = [
 						"title" => $this->fuckhtml->getTextContent($info["title"]),
 						"description" => $description,
-						"url" => $info["url"],
+						"url" => $this->convert_goto_to_resolver($info["url"]),
 						"thumb" => $thumb,
 						"table" => $table,
 						"sublink" => $sublink
@@ -1077,7 +1089,7 @@ class brave{
 								"ratio" => null,
 								"url" => null
 							],
-						"url" => $video["url"]
+						"url" => $this->convert_goto_to_resolver($video["url"])
 					];
 				}
 			}
@@ -1103,7 +1115,7 @@ class brave{
 								"ratio" => null,
 								"url" => null
 							],
-						"url" => $news["url"]
+						"url" => $this->convert_goto_to_resolver($news["url"])
 					];
 				}
 			}
@@ -1143,7 +1155,7 @@ class brave{
 									)
 								)
 							),
-						"url" => $disc["url"],
+						"url" => $this->convert_goto_to_resolver($disc["url"]),
 						"date" => isset($disc["age"]) ? strtotime($disc["age"]) : null,
 						"type" => "web",
 						"thumb" => [
@@ -1254,7 +1266,7 @@ class brave{
 							"height" => (int)$result["thumbnail"]["height"]
 						]
 					],
-					"url" => $result["url"]
+					"url" => $this->convert_goto_to_resolver($result["url"])
 				];
 			}
 		}
@@ -1425,7 +1437,7 @@ class brave{
 					"duration" => $result["video"]["duration"] == "null" ? null : $this->hms2int($result["video"]["duration"]),
 					"views" => $result["video"]["views"] == "null" ? null : (int)$result["video"]["views"],
 					"thumb" => $thumb,
-					"url" => $result["url"]
+					"url" => $this->convert_goto_to_resolver($result["url"])
 				];
 			}
 		}
@@ -1571,7 +1583,7 @@ class brave{
 					"description" => $news["description"],
 					"date" => !isset($news["age"]) || $news["age"] == "void 0" || $news["age"] == "null" ? null : strtotime($news["age"]),
 					"thumb" => $thumb,
-					"url" => $news["url"]
+					"url" => $this->convert_goto_to_resolver($news["url"])
 				];
 			}
 		}
@@ -2800,6 +2812,23 @@ class brave{
 		}
 		
 		return false;
+	}
+	
+	private function convert_goto_to_resolver($url){
+		
+		if(
+			preg_match(
+				'/^\/go\/v1\/([^\/?&]+)/',
+				$url,
+				$slug
+			) === 1
+		){
+			
+			return "/resolver?scraper=brave&target={$slug[1]}&sig=" . $this->backend->hmac_sign(4, "brave,{$slug[1]}");
+		}
+		
+		// we got a normal URL, yay yipee
+		return $url;
 	}
 	
 	private function detect_captcha(){
