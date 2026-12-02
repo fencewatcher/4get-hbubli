@@ -60,6 +60,6 @@ echo
 		'</url>' .
 		'<url>' .
 			'<loc>' . htmlspecialchars($domain) . '/donate</loc>' .
-			'<lastmod>2026-00-31T07:56:12+03:00</lastmod>' .
+			'<lastmod>2026-12-02T03:22:28+00:00</lastmod>' .
 		'</url>' .
 	'</urlset>';
