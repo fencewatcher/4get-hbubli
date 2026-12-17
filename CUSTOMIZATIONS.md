@@ -64,20 +64,25 @@ from upstream **only** in this respect:
   and signed, and `resolve/google.php` `parse_str`s a `url=...&gsessionid=...` target before
   calling `/goto`. The Auto banner hook is the only other functional change in `lib/frontend.php`.
 
-### 2c. Scraper notes (after the 2026-12-02 sync)
-Upstream rewrote `baidu`, `startpage` and `yep` in this release. Live status of each backend
-as verified from the instance:
+### 2c. Scraper notes (after the 2026-12-17 sync)
+Upstream rewrote the Google scraper, added a Google image scraper and a Google News resolver,
+implemented Coccoc PoW solving and fixed Yandex. Status verified from the instance:
 
-- Working: `google`, `mwmbl`, `degoog`.
-- Upstream added Brave API support (`BRAVE_USE_API`, off here), WikiWix archives, and rewrote
-  the DuckDuckGo scraper — ddg now works through its JSON endpoint with a browser-ish cookie set.
-- **`yep` now needs an API key** — upstream switched to `platform.yep.com/api/search`, which
-  rejects anonymous use (`Failed to fetch JSON`). Upstream ships `data/api_keys/yep.txt` as a
-  placeholder (`# Paste Yep API keys here`); no code reads it yet, so yep stays broken until
-  upstream wires keys up or we register keys.
-- `mojeek` also requires `data/api_keys/mojeek.txt` (pre-existing).
-- `ddg`, `brave`, `startpage` fail intermittently — host IP is blocked and the socks5 proxy
-  pool is ~50% healthy. Not a code regression; see the update runbook's pitfall list.
+- Working: `google` (web + images + news), `ddg`, `degoog`, `mwmbl`, `coccoc` (slow, ~35 s of
+  proof-of-work), `yandex` (web/videos, see proxy note), `google_news` resolver.
+- `yep` and `mojeek` need API keys (`data/api_keys/yep.txt`, `mojeek.txt`); upstream ships
+  placeholders only, so they stay broken until keys exist.
+- `brave` fails intermittently: the host IP is blocked and Brave answers the proxies with 429.
+- **Proxy pool (`data/proxies/onion.txt`).** Two local fixes applied 2026-12-17: the file had
+  CRLF line endings, so every SOCKS password carried a trailing `\r` and all proxies failed
+  authentication; and the lines were `socks5:` (local DNS), which most of these proxies refuse
+  for `yandex.ru`, so they are now `socks5h:` (remote DNS). The pool is ~70% healthy after that.
+- **4play renderer.** The docroot `extra/4play/` is upstream's copy and is *not* what serves
+  this instance. The renderer runs separately as system user `fourplay`
+  (`/home/fourplay/4play-server`, `fourplay-server.service`, ports 13000/13030, plus
+  `fourplay-firefox.service`). It carries local patches: defensive tab cleanup, header
+  sanitising, a baked-in websocket URL in the browser extension, and the upstream
+  `return_cookies` / `js_eval*` request features (needed by the Yandex scraper).
 
 ## 3. Files not present in upstream ➕
 - `static/themes/Auto.css` — OS light/dark theme (imports the Degoog pair via `prefers-color-scheme`).
@@ -97,6 +102,9 @@ as verified from the instance:
 ## 5. Server-level (outside the docroot)
 - `/var/www/vhosts/system/4get.hbubli.cc/conf/vhost_nginx.conf` — per-theme banner override
   and `/static/` cache headers. Plesk-managed; do not regenerate the vhost.
+- `/home/fourplay/4play-server` — the 4play renderer used by the google/yandex/coccoc scrapers
+  (`fourplay-server.service`, `fourplay-firefox.service`). Not part of the docroot; patched
+  locally as described in §2c.
 
 ---
 

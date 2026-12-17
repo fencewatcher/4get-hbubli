@@ -339,6 +339,19 @@ class google{
 				break;
 			
 			case "images":
+				// cucked filters
+				return [
+					"filter" => [
+						"display" => "Filter",
+						"option" => [
+							"2" => "Copyright-free",
+							//"1" => "Stock",
+							//"4" => "GIFs",
+							//"5" => "Stickers"
+						]
+					]
+				];
+				
 				return array_merge(
 					$base,
 					[
@@ -482,26 +495,8 @@ class google{
 				break;
 			
 			case "news":
-				return array_merge(
-					$base,
-					[
-						"newer" => [ // tbs
-							"display" => "Newer than",
-							"option" => "_DATE"
-						],
-						"older" => [
-							"display" => "Older than",
-							"option" => "_DATE"
-						],
-						"sort" => [
-							"display" => "Sort",
-							"option" => [
-								"relevance" => "Relevance", 
-								"date" => "Date" // sbd:1
-							]
-						]
-					]
-				);
+				unset($base["nsfw"]);
+				return $base;
 				break;
 		}
 	}
@@ -616,6 +611,104 @@ class google{
 			"data" => $data,
 			"container" => $container
 		];
+	}
+	
+	private function get_rss($proxy, $url, $get = []){
+		
+		$curlproc = curl_init();
+		
+		if($get !== []){
+			$get = http_build_query($get);
+			$url .= "?" . $get;
+		}
+		
+		curl_setopt($curlproc, CURLOPT_URL, $url);
+		
+		curl_setopt($curlproc, CURLOPT_ENCODING, ""); // default encoding
+		curl_setopt($curlproc, CURLOPT_HTTPHEADER,
+			["Accept: */*",
+			"Accept-Language: en-US,en;q=0.9",
+			"Connection: keep-alive",
+			"Accept-Encoding: gzip, deflate",
+			"User-Agent: NetNewsWire (RSS Reader; https://netnewswire.com/)"]
+		);
+		
+		curl_setopt($curlproc, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($curlproc, CURLOPT_SSL_VERIFYHOST, 2);
+		curl_setopt($curlproc, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($curlproc, CURLOPT_CONNECTTIMEOUT, 30);
+		curl_setopt($curlproc, CURLOPT_TIMEOUT, 30);
+		
+		curl_setopt($curlproc, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+		
+		$this->backend->assign_proxy($curlproc, $proxy, true);
+		
+		$data = curl_exec($curlproc);
+		
+		if(curl_errno($curlproc)){
+			
+			throw new Exception(curl_error($curlproc));
+		}
+		
+		curl_close($curlproc);
+		
+		return $data;
+	}
+	
+	private function get_doc($proxy, $url, $get = [], $post = ""){
+		
+		$curlproc = curl_init();
+		
+		if($get !== []){
+			$get = http_build_query($get);
+			$url .= "?" . $get;
+		}
+		
+		curl_setopt($curlproc, CURLOPT_URL, $url);
+		
+		curl_setopt($curlproc, CURLOPT_ENCODING, ""); // default encoding
+		curl_setopt($curlproc, CURLOPT_HTTPHEADER,
+			["User-Agent: " . config::USER_AGENT,
+			"Accept: */*",
+			"Accept-Language: en-US;q=0.9,en;q=0.8",
+			"Accept-Encoding: gzip, deflate, br, zstd",
+			"Referer: https://docs.google.com/",
+			"Content-Type: text/plain;charset=utf-8",
+			"X-Client-Pctx: CgcSBWidorUi",
+			"Origin: https://docs.google.com",
+			"DNT: 1",
+			"Sec-GPC: 1",
+			"Alt-Used: docs.google.com",
+			"Connection: keep-alive",
+			"Sec-Fetch-Dest: empty",
+			"Sec-Fetch-Mode: cors",
+			"Sec-Fetch-Site: same-origin",
+			"TE: trailers"]
+		);
+		
+		curl_setopt($curlproc, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($curlproc, CURLOPT_SSL_VERIFYHOST, 2);
+		curl_setopt($curlproc, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($curlproc, CURLOPT_CONNECTTIMEOUT, 30);
+		curl_setopt($curlproc, CURLOPT_TIMEOUT, 30);
+		
+		curl_setopt($curlproc, CURLOPT_POST, true);
+		curl_setopt($curlproc, CURLOPT_POSTFIELDS, $post);
+		
+		curl_setopt($curlproc, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2);
+		
+		$this->backend->assign_proxy($curlproc, $proxy, true);
+		
+		$data = curl_exec($curlproc);
+		
+		if(curl_errno($curlproc)){
+			
+			throw new Exception(curl_error($curlproc));
+		}
+		
+		curl_close($curlproc);
+		
+		return $data;
 	}
 	
 	private function init_multi_curl(){
@@ -890,8 +983,7 @@ class google{
 			
 			$html = &$data["data"];
 			$container = &$data["container"];
-			//file_put_contents("scraper/google-jp.html", $html);
-			//$html = file_get_contents("scraper/doc1.html");
+			//$html = file_get_contents("scraper/google.html");
 			//$container = "";
 		}
 		
@@ -937,17 +1029,984 @@ class google{
 		$this->scrape_dimg($html);
 		$this->scrape_imagearr($html);
 		
-		$content =
+		$div =
 			$this->fuckhtml
-			->getElementById(
-				"rso"
+			->getElementsByTagName(
+				"div"
 			);
 		
-		if($content === null){
+		// for after
+		$rso =
+			$this->fuckhtml
+			->getElementById(
+				"rso",
+				$div
+			);
+		
+		//
+		// get did you mean bullshit
+		//
+		$ddm =
+			$this->fuckhtml
+			->getElementsByTagName(
+				"dynamic-visibility-control"
+			);
+		
+		if(count($ddm) !== 0){
+			
+			$this->fuckhtml->load($ddm[0]);
+			
+			$as =
+				$this->fuckhtml
+				->getElementsByTagName("a");
+			
+			$as_clean = [];
+			$q_clean = [];
+			
+			foreach($as as $a){
+				
+				$as_clean[] =
+					$this->fuckhtml
+					->getTextContent(
+						$a["attributes"]["href"]
+					);
+			}
+			
+			foreach($as_clean as $clean){
+				
+				$clean = parse_url($clean, PHP_URL_QUERY);
+				parse_str($clean, $clean);
+				
+				if(isset($clean["q"])){
+					
+					$q_clean[] = $clean["q"];
+				}
+			}
+			
+			switch(count($q_clean)){
+				
+				case 2:
+					$out["spelling"] = [
+						"type" => "including",
+						"using" => $q_clean[0],
+						"correction" => $q_clean[1]
+					];
+					break;
+				
+				case 1:
+					$out["spelling"] = [
+						"type" => "not_many",
+						"using" => $get["s"],
+						"correction" => $q_clean[0]
+					];
+					break;
+					
+			}
+			
+			// reset
+			$this->fuckhtml->load($html);
+		}
+		
+		//
+		// parse bottom stuff
+		//
+		$botstuff =
+			$this->fuckhtml
+			->getElementById(
+				"botstuff",
+				$div
+			);
+		
+		if($botstuff !== null){
+			
+			$this->fuckhtml->load($botstuff);
+			
+			//
+			// get related searches
+			//
+			$recs =
+				$this->fuckhtml
+				->getElementsByClassName(
+					$this->getstyle([
+						"align-items" => "center",
+						"background" => "#f1f3f4",
+						"border-radius" => "8px",
+						"display" => "flex",
+						"height" => "52px",
+						"justify-content" => "center",
+						"margin" => "4px 0 4px 0",
+						"padding" => "0 8px 0 16px"
+					])
+				);
+			
+			foreach($recs as $rec){
+				
+				$out["related"][] =
+					$this->fuckhtml
+					->getTextContent(
+						$rec
+					);
+			}
+			
+			//
+			// get next page
+			//
+			$npt =
+				$this->fuckhtml
+				->getElementById(
+					"pnnext"
+				);
+			
+			if($npt !== false){
+				
+				$out["npt"] =
+					$this->backend->store(
+						json_encode([
+							"u" =>
+								$this->fuckhtml
+								->getTextContent(
+									$npt["attributes"]["href"]
+								),
+							"c" => $container
+						]),
+						"web",
+						$proxy
+					);
+			}
+			
+			//
+			// get copyright notices
+			//
+			$notices =
+				$this->fuckhtml
+				->getElementsByAttributeName(
+					"data-hveid",
+					"i"
+				);
+			
+			$dmca = [];
+			$dmca_counter = 0;
+			$local_laws = false;
+			
+			foreach($notices as $notice){
+				
+				$notice_text =
+					strtolower(
+						$this->fuckhtml
+						->getTextContent(
+							$notice
+						)
+					);
+				
+				// Some results may have been delisted consistent with local laws. Learn more
+				if(str_contains($notice_text, "local laws")){
+					
+					$local_laws = true;
+					continue;
+				}
+				
+				// In response to a legal request submitted to Google, we have removed 1 result(s) from this page. If you wish, you may read more about the request at LumenDatabase.org
+				// In response to multiple complaints we received under the US Digital Millennium Copyright Act , we have removed 3 results from this page. If you wish, you may read the DMCA complaints that caused the removals at LumenDatabase.org
+				if(str_contains($notice_text, "lumendatabase")){
+					
+					$this->fuckhtml->load($notice);
+					
+					$as =
+						$this->fuckhtml
+						->getElementsByTagName(
+							"a"
+						);
+					
+					foreach($as as $a){
+						
+						if(!isset($a["attributes"]["href"])){ continue; }
+						
+						$href1 =
+							$this->fuckhtml
+							->getTextContent(
+								$a["attributes"]["href"]
+							);
+						
+						$href = $this->convert_goto_to_resolver($href1);
+						
+						if($href1 !== $href){
+							
+							$dmca_counter++;
+							
+							$dmca[] = [
+								"type" => "link",
+								"url" => $href,
+								"value" => "Complaint #" . $dmca_counter
+							];
+							
+							$dmca[] = [
+								"type" => "text",
+								"value" => ", "
+							];
+						}
+					}
+				}
+			}
+			
+			// add notices to response
+			if($local_laws){
+				
+				$out["answer"][] = [
+					"title" => "Missing results notice",
+					"description" => [
+						[
+							"type" => "text",
+							"value" => "Google removed results based on the proxy or instance's local laws"
+						]
+					],
+					"url" => null,
+					"thumb" => null,
+					"table" => [],
+					"sublink" => []
+				];
+			}
+			
+			if(count($dmca) !== 0){
+				
+				array_pop($dmca);
+				
+				$out["answer"][] = [
+					"title" => "Missing results notice",
+					"description" => array_merge([
+						[
+							"type" => "text",
+							"value" => "Google removed results from this page, but you can get them anyways by consulting these takedown notices: "
+						]
+					], $dmca),
+					"url" => null,
+					"thumb" => null,
+					"table" => [],
+					"sublink" => []
+				];
+			}
+		}
+		
+		if($rso === null){
 			
 			throw new Exception("Failed to grep search div");
 		}
 		
+		$this->fuckhtml->load($rso);
+		
+		// get result containers
+		
+		$results =
+			$this->fuckhtml
+			->getElementsByAttributeName(
+				"data-hveid",
+				"div"
+			);
+		
+		$skip_next = false;
+		
+		foreach($results as $result){
+			
+			if($skip_next){
+				
+				$skip_next = false;
+				continue;
+			}
+			
+			$this->fuckhtml->load($result);
+			
+			$nipple_probe =
+				$this->fuckhtml
+				->getElementsByAttributeName(
+					"jsslot",
+					"div"
+				);
+			
+			if(count($nipple_probe) === 0){
+				
+				// dont match if it doesnt contain the data nipple
+				continue;
+			}
+			
+			$title =
+				$this->fuckhtml
+				->getElementsByTagName(
+					"h3"
+				);
+			
+			if(count($title) === 0){
+				
+				// not a result, but might be a video container
+				// so lets probe for that
+				
+				$videos =
+					$this->fuckhtml
+					->getElementsByAttributeName(
+						"data-tpvid",
+						"div"
+					);
+				
+				foreach($videos as $video){
+					
+					$this->fuckhtml->load($video);
+					
+					$url = null;
+					$cucked = null;
+					
+					// get url
+					if(isset($video["attributes"]["data-curl"])){
+						
+						$url = $video["attributes"]["data-curl"];
+					}elseif(isset($video["attributes"]["data-vid"])){
+						
+						$url = "https://www.youtube.com/watch?v=" . $video["attributes"]["data-vid"];
+					}else{
+						
+						// get cucked
+						$url =
+							$this->fuckhtml
+							->getElementsByTagName("a");
+						
+						if(count($url) === 0){
+							
+							// give up
+							continue;
+						}
+						
+						$cucked = "https://www.youtube.com/watch?v=";
+						
+						$url =
+							$this->convert_goto_to_resolver(
+								$this->fuckhtml
+								->getTextContent(
+									$url["attributes"]["href"]
+								)
+							);
+					}
+					
+					// get title
+					$title =
+						$this->fuckhtml
+						->getElementsByClassName(
+							$this->getstyle([
+								"-webkit-box-orient" => "vertical",
+								"-webkit-line-clamp" => "2",
+								"display" => "-webkit-box",
+								"overflow" => "hidden",
+								"white-space" => "unset"
+							]),
+							"span"
+						);
+					
+					if(count($title) !== 0){
+						
+						$title =
+							$this->fuckhtml
+							->getTextContent(
+								$title[0]
+							);
+					}else{
+						
+						$title = null;
+					}
+					
+					// get description
+					$description =
+						$this->fuckhtml
+						->getElementsByTagName(
+							"srpx-bugfix"
+						);
+					
+					if(count($description) !== 0){
+						
+						$description =
+							$this->fuckhtml
+							->getTextContent(
+								$description[0]
+							);
+					}else{
+						
+						$description = null;
+					}
+					
+					$thumb = false;
+						
+					$images =
+						$this->fuckhtml
+						->getElementsByAttributeName(
+							"id",
+							"img"
+						);
+					
+					foreach($images as $image){
+						
+						// dimg_PIsga5DSKvWihbIPzp6FwQY_9
+						if(
+							preg_match(
+								'/^dimg_/',
+								$image["attributes"]["id"]
+							) === 1
+						){
+							
+							$i = $this->getdimg($image["attributes"]["id"]);
+							
+							if($i !== null){
+								
+								$thumb = $i;
+							}
+							break;
+						}
+					}
+					
+					// get duration
+					$durations =
+						$this->fuckhtml
+						->getElementsByAttributeName(
+							"aria-label",
+							"div"
+						);
+					
+					$duration = null;
+					
+					foreach($durations as $dr){
+						
+						if(
+							preg_match(
+								'/[0-9]+:[0-9]+$/',
+								$dr["attributes"]["aria-label"],
+								$match
+							)
+						){
+							
+							$duration = $this->hms2int($match[0]);
+						}
+					}
+					
+					$out["video"][] = [
+						"title" => $this->titledots($title),
+						"description" => $description,
+						"date" => null,
+						"duration" => $duration,
+						"views" => null,
+						"thumb" =>
+							$thumb !== false ?
+							[
+								"ratio" => "16:9",
+								"url" => $this->unshiturl($thumb)
+							] :
+							[
+								"ratio" => null,
+								"url" => null
+							],
+						"cucked" => $cucked,
+						"url" => $url
+					];
+				}
+				continue;
+			}
+			
+			$title =
+				$this->fuckhtml
+				->getTextContent(
+					$title[0]
+				);
+			
+			// check if its the fucking AI mode bullshit again
+			if($title == "AI Mode replied:"){
+				
+				// FUCKING IGNORE
+				continue;
+			}
+			
+			$url =
+				$this->fuckhtml
+				->getElementsByTagName(
+					"a"
+				);
+			
+			if(count($url) === 0){
+				
+				// should not happen
+				continue;
+			}
+			
+			$url =
+				$this->fuckhtml
+				->getTextContent(
+					$url[0]["attributes"]["href"]
+				);
+			
+			// detect AI mode
+			// /search?sca_esv=c861f42cd8044e84&sxsrf=AKL5yDj20P7VTlap9eI1Ca6Kkqz-P42QQQ:1797300819957&q=higurashi&udm=2&source=univ&sa=X&ved=2ahUKEwjt9bWnq9SYAxUM4ckDHUMbF64QnN8JKAZ6BAgeEAk
+			if(
+				preg_match(
+					'/^\/search/',
+					$url
+				) >= 1
+			){
+				
+				// skip ai shit
+				continue;
+			}
+			
+			$description =
+				$this->fuckhtml
+				->getElementsByAttributeName(
+					"data-sncf",
+					"div"
+				);
+			
+			if(count($description) === 0){
+				
+				$style =
+					$this->getstyle([
+						"-webkit-box-orient" => "vertical",
+						"display" => "-webkit-box",
+						"-webkit-line-clamp" => "2",
+						"overflow" => "hidden",
+						"word-break" => "break-word"
+					]);
+				
+				if($style !== false){
+					// try to get the video description
+					$description =
+						$this->fuckhtml
+						->getElementsByClassName(
+							$style,
+							"div"
+						);
+				}
+				
+				if(count($description) === 0){
+					
+					// get description from div with master sublinks
+					$description =
+						$this->fuckhtml
+						->getElementsByClassName(
+							$this->getstyle([
+								"max-width" => "48em",
+								"color" => "#4d5156",
+								"line-height" => "1.58"
+							]),
+							"div"
+						);
+				}
+			}
+			
+			if(count($description) !== 0){
+				
+				$description =
+					$this->fuckhtml
+					->getTextContent(
+						$description[0]
+					);
+			}else{
+				
+				$description = null;
+			}
+			
+			$date = null;
+			$table = [];
+			
+			// get cucked url
+			$cuckurl =
+				$this->fuckhtml
+				->getElementsByAttributeValue(
+					"role",
+					"text",
+					"cite"
+				);
+			
+			if(count($cuckurl) !== 0){
+				
+				$cuckurl =
+					$this->fuckhtml
+					->getTextContent(
+						$cuckurl[0]
+					);
+			}else{
+				
+				$cuckurl = null;
+			}
+			
+			if(
+				preg_match(
+					'/^http/',
+					$cuckurl
+				) >= 1
+			){
+				
+				// url detected
+				$cuckurl =
+					preg_replace(
+						'/\s*›\s*/',
+						"/",
+						$cuckurl
+					);
+			}else{
+				
+				// get the shitty table elements from the super cucked url
+				
+				$texts =
+					explode(
+						" · ",
+						$this->fuckhtml
+						->getTextContent($cuckurl)
+					);
+				
+				foreach($texts as $text){
+					
+					$text = trim($text);
+					
+						preg_match(
+							'/([0-9+kmb,.]+) +(likes?|views?|comments?|followers?|subscribers?|(?:hours?|days?|months?|years?) +ago)/i',
+							$text,
+							$probe
+						);
+					
+					if(isset($probe[1])){
+						
+						// is it date?
+						if(
+							preg_match(
+								'/ago$/i',
+								$text
+							)
+						){
+							
+							$time = strtotime($text);
+							
+							if($time !== false){ $date = $time; }
+							continue;
+						}
+						
+						// table elements
+						$table[ucfirst($probe[2])] = trim($probe[1]);
+					}
+				}
+				
+				// lets create some make believe URL with the data we have
+				// i dont know why there are so many variations of these
+				$s =
+					$this->getstyle([
+						"color" => "var(" . $this->getcolorvar("#16171a") . ")",
+						"font-size" => "var(--zng88)",
+						"display" => "block",
+						"line-height" => "20px",
+						"white-space" => "nowrap",
+						"overflow-x" => "hidden",
+						"text-overflow" => "ellipsis",
+						"width" => "auto",
+						"font-family" => "google sans,sans-serif"
+					]);
+				
+				if($s === false){
+					
+					$s =
+						$this->getstyle([
+							"color" => "#171717",
+							"font-size" => "15px",
+							"display" => "block",
+							"line-height" => "20px",
+							"white-space" => "nowrap",
+							"overflow-x" => "hidden",
+							"text-overflow" => "ellipsis",
+							"width" => "auto",
+							"font-family" => "google sans,sans-serif"
+						]);
+				}
+				
+				if($s === false){
+					
+					$s =
+						$this->getstyle([
+							"color" => "var(" . $this->getcolorvar("#16171a") . ")",
+							"font-size" => "13px",
+							"display" => "block",
+							"line-height" => "20px",
+							"white-space" => "nowrap",
+							"overflow-x" => "hidden",
+							"text-overflow" => "ellipsis",
+							"width" => "auto",
+							"font-family" => "google sans,sans-serif"
+						]);
+				}
+				
+				$website_name =
+					$this->fuckhtml
+					->getElementsByClassName(
+						$s,
+						"span"
+					);
+				
+				if(count($website_name) !== 0){
+					
+					$website_name =
+						html_entity_decode(
+							$website_name[0]["innerHTML"]
+						);
+					
+					$website_name = explode("·", $website_name, 2);
+					
+					// replacing spaces should take care of "stack overflow"
+					$website_domain =
+						str_replace(
+							" ",
+							"",
+							trim(
+								strtolower(
+									$website_name[0]
+								),
+								" \t\n\r\0\x0B\xC2\xA0"
+							)
+						);
+					
+					// @todo find more TLDs, but i think theres just twitch thats weird
+					switch($website_domain){
+						
+						case "twitch": $website_domain = "twitch.tv"; break;
+						default: $website_domain = "{$website_domain}.com";
+					}
+					
+					$cuckurl = "https://" . $website_domain;
+					
+					if(isset($website_name[1])){
+						
+						$cuckurl .= "/" . trim($website_name[1], " \t\n\r\0\x0B\xC2\xA0");
+					}
+				}
+			}
+			
+			// get thumbnail
+			$thumb = [
+				"ratio" => null,
+				"url" => null
+			];
+			
+			$images =
+				$this->fuckhtml
+				->getElementsByAttributeName(
+					"id",
+					"img"
+				);
+			
+			foreach($images as $image){
+				
+				// dimg_PIsga5DSKvWihbIPzp6FwQY_9
+				if(
+					preg_match(
+						'/^dimg_/',
+						$image["attributes"]["id"]
+					) === 1
+				){
+					
+					$i = $this->getdimg($image["attributes"]["id"]);
+					
+					if($i !== null){
+						
+						$thumb = [
+							"ratio" => "1:1",
+							"url" => $i
+						];
+					}
+					break;
+				}
+			}
+			
+			// get master table
+			$master_probe =
+				$this->fuckhtml
+				->getElementsByTagName("h2");
+			
+			foreach($master_probe as $probe){
+				
+				$probe =
+					$this->fuckhtml
+					->getTextContent(
+						$probe
+					);
+				
+				if(str_contains(strtolower($probe), "web result with site links")){
+					
+					$skip_next = true;
+					break;
+				}
+			}
+			
+			// get sublinks
+			$sublinks = [];
+			
+			if($skip_next){
+				
+				// parse table within
+				$table_elem =
+					$this->fuckhtml
+					->getElementsByTagName(
+						"table"
+					);
+				
+				if(count($table_elem) !== 0){
+					
+					$this->fuckhtml->load($table_elem[0]);
+					
+					$trs =
+						$this->fuckhtml
+						->getElementsByTagName(
+							"tr"
+						);
+					
+					foreach($trs as $tr){
+						
+						$this->fuckhtml->load($tr);
+						
+						$as =
+							$this->fuckhtml
+							->getElementsByTagName("a");
+						
+						if(count($as) === 0){
+							
+							// should not happen
+							continue;
+						}
+						
+						$a =
+							$this->convert_goto_to_resolver(
+								$this->fuckhtml
+								->getTextContent(
+									$as[0]["attributes"]["href"]
+								)
+							);
+						
+						$t =
+							$this->titledots(
+								$this->fuckhtml
+								->getTextContent(
+									$as[0]
+								)
+							);
+						
+						$divs =
+							$this->fuckhtml
+							->getElementsByTagName("div");
+						
+						if(count($divs) !== 0){
+							
+							$d =
+								$this->titledots(
+									$this->fuckhtml
+									->getTextContent(
+										$div[0]
+									)
+								);
+						}else{
+							
+							$d = "";
+						}
+						
+						if(
+							preg_match(
+								'/^\/search/',
+								$a
+							) !== 0
+						){
+							
+							continue;
+						}
+						
+						$sublinks[] = [
+							"title" => $t,
+							"description" => $d,
+							"url" => $a,
+							"date" => null
+						];
+					}
+				}
+				
+				// reset
+				$this->fuckhtml->load($result);
+			}
+			
+			$list =
+				$this->fuckhtml
+				->getElementsByAttributeValue(
+					"role",
+					"list",
+					"div"
+				);
+			
+			if(count($list) !== 0){
+				
+				$this->fuckhtml->load($list[0]);
+				
+				$links =
+					$this->fuckhtml
+					->getElementsByTagName("a");
+				
+				foreach($links as $link){
+					
+					$sublinks[] = [
+						"title" =>
+							$this->fuckhtml
+							->getTextContent(
+								$link
+							),
+						"description" => null,
+						"url" =>
+							$this->convert_goto_to_resolver(
+								$this->fuckhtml
+								->getTextContent(
+									$link["attributes"]["href"]
+								)
+							),
+						"date" => null
+					];
+				}
+			}
+			
+			// extract date from description
+			if($date === null){
+				$date_probe =
+					explode(
+						" — ",
+						$description,
+						2
+					);
+				
+				if(count($date_probe) === 2){
+					
+					$time = strtotime($date_probe[0]);
+					
+					if($time !== false){
+						
+						$description = $date_probe[1];
+						$date = $time;
+					}
+				}
+			}
+			
+			$out["web"][] = [
+				"title" =>
+					$this->titledots(
+						$title
+					),
+				"description" =>
+					$this->titledots(
+						preg_replace(
+							'/Read more$/',
+							"",
+							$description
+						)
+					),
+				"url" => $this->convert_goto_to_resolver($url),
+				"cuckurl" => $cuckurl,
+				"date" => $date,
+				"type" => "web",
+				"thumb" => $thumb,
+				"sublink" => $sublinks,
+				"table" => $table
+			];
+		}
+		
+		/*
 		// get encoded links
 		$encoded_links =
 			explode(
@@ -1287,7 +2346,7 @@ class google{
 					// https://www.sleepfoundation.org › ... › ASMR for Sleep
 					$cuckurl =
 						preg_replace(
-							'/ *› */',
+							'/ ?› ?/',
 							"/",
 							$cite_conv
 						);
@@ -1550,12 +2609,350 @@ class google{
 		
 		// no longer possible
 		//$this->resolve_gotos($out);
+		*/
+		
+		// dedup videos
+		$seen = [];
+		
+		$out["video"] = array_filter($out["video"], function($item) use (&$seen){
+			if(isset($seen[$item["url"]])){
+				return false;
+			}
+		
+			$seen[$item["url"]] = true;
+			return true;
+		});
 		
 		return $out;
 	}
 	
 	
+	public function image($get){
+		
+		if($get["npt"]){
+			
+			[$params_json, $proxy] =
+				$this->backend->get(
+					$get["npt"],
+					"images"
+				);
+			
+			$params_json = json_decode($params_json, true);
+			$search = &$params_json["search"];
+			$toggle = &$params_json["toggle"];
+			$pagination = &$params_json["pagination"];
+		}else{
+			
+			$search = $get["s"];
+			
+			// 1 = stock
+			// 2 = google images
+			// 3 = nothing lol
+			// 4 = gifs
+			// 5 = stickers
+			$toggle = (int)$get["filter"];
+			$pagination = null;
+			
+			$proxy = $this->backend->get_ip();
+		}
+		
+		$opi = random_int(60000000, 70000000);
+		
+		try{
+			$json =
+				$this->get_doc(
+					$proxy,
+					"https://docs.google.com/picker/v2/query",
+					[
+						"origin" => "https://docs.google.com",
+						"xtoken" => "",
+						"authuser" => "0",
+						"opi" => $opi
+					],
+					// dude what the fuck is this bullshit?
+					json_encode(
+						[
+							"qreq", // 1
+							[
+								null,
+								[
+									[1],
+									[
+										"image/bmp",
+										"image/gif",
+										"image/heic",
+										"image/heif",
+										"image/jpeg",
+										"image/png",
+										"image/tiff",
+										"image/vnd.microsoft.icon",
+										"image/webp",
+										"image/x-ms-bmp"
+									],
+									null,
+									null,
+									[
+										10000,
+										10000
+									]
+								],
+								[
+									3,
+									null,
+									1
+								],
+								null,
+								9007199254740991,
+								[], // adding a number does nothing, adding more causes an error
+								null,
+								"https://docs.google.com/picker/v2/",
+								"Stock & web",
+								"en",
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								[
+									13,
+									14,
+									20
+								],
+								null,
+								[
+									"https://docs.google.com",
+									":3", // ============================== :3
+									1,
+									2,
+									[
+										time(),
+										27000000
+									],
+									[
+										time(),
+										27000000
+									],
+									[
+										time(),
+										687000000
+									]
+								],
+								[1],
+								null,
+								4,
+								"insert-image",
+								1,
+								null,
+								"https://docs.google.com",
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								50000000,
+								[5700],
+								null,
+								[1],
+								2147483648,
+								1,
+								"CgcSBWidorUi",
+								null,
+								$opi
+							], // 2
+							[
+								/* changing these do nothing (ui stuff?)
+								24,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								"Stock & web",
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,
+								null,*/
+							], // 3
+							// changing these do nothing
+							null, // 4
+							null, // 5
+							null, // 6
+							null, // 7: unlabeled
+							null, // 8
+							null, // 9: unlabeled
+							null, // 10: unlabeled
+							null, // 11: string
+							null, // 12: string
+							null, // 13
+							null, // 14
+							[
+								[
+									$pagination, // ======================= pagination counter
+									100 // ================================ result count
+								],
+								[/* //useless parameters, changing these either do nothing or cause an error
+									24,
+									null,
+									null,
+									null,
+									null,
+									null,
+									null,
+									"Stock & web",
+									null,
+									null,
+									null,
+									null,
+									null,
+									null,
+									null,
+									null,
+									null,
+									null,
+									[ // for some fuck ass reason google passes the list of available filters here
+									// changing it does NOTHING
+										[
+											1,
+											4,
+											5,
+											2
+										],
+										1
+									]*/
+								],
+								$toggle, // =============================== all/stock images/gifs/stickers/google images
+								$search, // =============================== search
+								null,
+								null,
+								null,
+								1
+							]
+						],
+						JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_IGNORE
+					)
+				);
+		}catch(Exception $error){
+			
+			throw new Exception("Failed to get JSON");
+		}
+		
+		$json =
+			json_decode(
+				$this->fuckhtml
+				->extract_json(
+					preg_replace(
+						'/^\)]}\'/',
+						"",
+						$this->fuckhtml
+						->getTextContent(
+							$json
+						)
+					)
+				),
+				true
+			);
+		
+		if(
+			$json === null ||
+			$json === []
+		){
+			
+			throw new Exception("Failed to decode JSON");
+		}
+		
+		$out = [
+			"status" => "ok",
+			"npt" => null,
+			"image" => []
+		];
+		
+		if(
+			isset($json[0][0]) &&
+			$json[0][0] == "er"
+		){
+			
+			throw new Exception("Google blocked the request");
+		}
+		
+		if(!isset($json[0][1])){
+			
+			return $out;
+		}
+		
+		foreach($json[0][1] as $image){
+			
+			$source = [];
+			
+			// add real images, then thumbs
+			$arr = [];
+			
+			if(is_array($image[14])){ $arr = array_merge($arr, $image[14]); }
+			if(is_array($image[9])){ $arr = array_merge($arr, array_reverse($image[9])); }
+			
+			foreach($arr as $google_thumb){
+				
+				if(!is_array($google_thumb)){ continue; }
+				
+				$source[] = [
+					"url" => $google_thumb[0],
+					"width" => (int)$google_thumb[2], // pass the OG image width & height
+					"height" => (int)$google_thumb[1]
+				];
+			}
+			
+			if(isset($image[14][1])){
+				
+				$url = $image[14][1];
+			}elseif(isset($image[35][4])){
+				
+				$url = $image[35][4];
+			}
+			
+			$out["image"][] = [
+				"title" => $image[1],
+				"source" => $source,
+				"url" => $url
+			];
+		}
+		
+		if(
+			isset($json[0][2]) &&
+			is_string($json[0][2])
+		){
+			
+			$out["npt"] =
+				$this->backend
+				->store(
+					json_encode([
+						"search" => $search,
+						"toggle" => $toggle,
+						"pagination" => $json[0][2]
+					]),
+					"image",
+					$proxy
+				);
+		}
+		
+		return $out;
+	}
 	
+	
+	/*
 	public function image($get){
 		
 		// generate parameters
@@ -1799,7 +3196,7 @@ class google{
 		$this->resolve_gotos($out);
 		
 		return $out;
-	}
+	}*/
 	
 	
 	
@@ -2215,6 +3612,9 @@ class google{
 		
 		if($get["npt"]){
 			
+			// should not happen
+			
+			/*
 			[$req, $proxy] = $this->backend->get($get["npt"], "news");
 			
 			$req = json_decode($req, true);
@@ -2229,79 +3629,34 @@ class google{
 			);
 			
 			$html = &$data["data"];
-			$container = &$data["container"];
+			$container = &$data["container"];*/
 			
 		}else{
 			$search = $get["s"];
 			$country = $get["country"];
-			$nsfw = $get["nsfw"];
-			$older = $get["older"];
-			$newer = $get["newer"];
-			$sort = $get["sort"];
 			
-			$container = null;
 			$proxy = $this->backend->get_ip();
 			
 			$params = [
 				"q" => $search,
-				"tbm" => "nws",
-				//"hl" => "en"
+				"hl" => "en-US",
+				"ceid" => "US:en",
+				"gl" => "US"
 			];
 			
 			// country
 			if($country != "any"){
 				
-				$params["gl"] = $country;
-			}
-			
-			// nsfw
-			$params["safe"] = $nsfw == "yes" ? "off" : "active";
-			
-			$tbs = [];
-			
-			// get date
-			$older = $older === false ? null : date("m/d/Y", $older);
-			$newer = $newer === false ? null : date("m/d/Y", $newer);
-			
-			if(
-				$older !== null ||
-				$newer !== null
-			){
-				
-				$tbs["cdr"] = "1";
-				$tbs["cd_min"] = $newer;
-				$tbs["cd_max"] = $older;
-			}
-			
-			// relevance
-			if($sort == "date"){
-				
-				$tbs["sbd"] = "1";
-			}
-					
-			// append tbs
-			if(count($tbs) !== 0){
-				
-				$params["tbs"] = "";
-				
-				foreach($tbs as $key => $value){
-					
-					$params["tbs"] .= $key . ":" . $value . ",";
-				}
-				
-				$params["tbs"] = rtrim($params["tbs"], ",");
+				$params["gl"] = strtoupper($country);
 			}
 			
 			//$html = file_get_contents("scraper/google.html");
 			
-			$data = $this->get(
+			$html = $this->get_rss(
 				$proxy,
-				"https://www.google.com/search",
+				"https://news.google.com/rss/search",
 				$params
 			);
-			
-			$html = &$data["data"];
-			$container = &$data["container"];
 		}
 		
 		$out = [
@@ -2312,262 +3667,110 @@ class google{
 		
 		$this->fuckhtml->load($html);
 		
-		// parse styles
-		$this->parsestyles();		
-		
-		// solve softcaptcha
-		$softcaptcha = $this->detect_sorry();
-		
-		if($softcaptcha !== false){
-			
-			$params["sei"] = $softcaptcha["sei"];
-			
-			$data2 = $this->get(
-				$proxy,
-				"https://www.google.com/search",
-				$params,
-				$container
-			);
-			
-			$html = &$data2["data"];
-						
-			$this->fuckhtml->load($html);
-			$this->parsestyles();
-		}
-		
-		// get images
-		$this->scrape_dimg($html);
-		
-		$center_col =
+		$items =
 			$this->fuckhtml
-			->getElementById(
-				"center_col",
-				"div"
+			->getElementsByTagName(
+				"item"
 			);
 		
-		if($center_col === null){
+		foreach($items as $item){
 			
-			throw new Exception("Could not grep result div");
-		}
-		
-		$this->fuckhtml->load($center_col);
-		
-		// get next page
-		$npt =
-			$this->fuckhtml
-			->getElementById(
-				"pnnext",
-				"a"
-			);
-		
-		if($npt !== false){
+			$this->fuckhtml->load($item);
 			
-			$out["npt"] =
-				$this->backend->store(
-					json_encode([
-						"u" =>
-							$this->fuckhtml
-							->getTextContent(
-								$npt["attributes"]
-								["href"]
-							),
-						"c" => $container
-					]),
-					"news",
-					$proxy
-				);
-		}
-		
-		$as =
-			$this->fuckhtml
-			->getElementsByAttributeName(
-				"jsname",
-				"a"
-			);
-		
-		foreach($as as $a){
-			
-			$this->fuckhtml->load($a);
-			
-			// get title
 			$title =
 				$this->fuckhtml
-				->getElementsByAttributeValue(
-					"role",
-					"heading",
-					"div"
+				->getElementsByTagName(
+					"title"
 				);
 			
 			if(count($title) === 0){
 				
+				// should not happen
 				continue;
 			}
 			
 			$title =
-				$this->titledots(
-					$this->fuckhtml
-					->getTextContent(
-						$title[0]
-					)
-				);
-			
-			// get thumbnail
-			$image =
 				$this->fuckhtml
-				->getElementsByAttributeName(
-					"id",
-					"img"
+				->getTextContent(
+					$title[0]
 				);
 			
-			// check for padded title node, if found, we're inside a carousel
-			$probe =
+			$url =
 				$this->fuckhtml
-				->getElementsByClassName(
-					$this->getstyle(
-						[
-							"padding" => "16px 16px 40px 16px"
-						]
-					),
-					"div"
+				->getElementsByTagName(
+					"link"
 				);
 			
-			if(count($probe) !== 0){
+			if(count($url) === 0){
 				
-				$probe = true;
-			}else{
-				
-				$probe = false;
+				// should not happen
+				continue;
 			}
 			
-			if(
-				count($image) !== 0 &&
-				!isset($image[0]["attributes"]["width"])
-			){
-				
-				$thumb = [
-					"url" =>
-						$this->getdimg(
-							$image[0]["attributes"]["id"]
-						),
-					"ratio" => $probe === true ? "16:9" : "1:1"
-				];
-			}else{
-				
-				$thumb = [
-					"url" => null,
-					"ratio" => null
-				];
-			}
-			
-			$description = null;
-			
-			if($probe === false){
-				
-				$desc_divs =
-					$this->fuckhtml
-					->getElementsByAttributeName(
-						"style",
-						"div"
-					);
-				
-				foreach($desc_divs as $desc){
-					
-					if(
-						strpos(
-							$desc["attributes"]["style"],
-							"margin-top:"
-						) !== false
-					){
-						
-						$description =
-							$this->titledots(
-								$this->fuckhtml
-								->getTextContent(
-									$desc
-								)
-							);
-						break;
-					}
-				}
-			}
-			
-			// get author
-			$author =
+			$url =
 				$this->fuckhtml
-				->getElementsByClassName(
-					$this->getstyle(
-						[
-							"overflow" => "hidden",
-							"text-align" => "left",
-							"text-overflow" => "ellipsis",
-							"white-space" => "nowrap",
-							"margin-bottom" => "8px"
-						]
-					),
-					"div"
+				->getTextContent(
+					$url[0]
 				);
 			
-			if(count($author) !== 0){
-				
+			$source_tag =
+				$this->fuckhtml
+				->getElementsByTagName(
+					"source"
+				);
+			
+			if(isset($source_tag[0])){
+								
 				$author =
 					$this->fuckhtml
 					->getTextContent(
-						$author[0]
+						$source_tag[0]
+					);
+					
+				$cuckurl =
+					$this->fuckhtml
+					->getTextContent(
+						$source_tag[0]
+						["attributes"]
+						["url"]
+					);
+			}else{
+								
+				$author = null;
+				$cuckurl = null;
+			}
+			
+			$date =
+				$this->fuckhtml
+				->getElementsByTagName(
+					"pubDate"
+				);
+			
+			if(count($date) !== 0){
+				
+				$date =
+					strtotime(
+						$this->fuckhtml
+						->getTextContent(
+							$date[0]
+						)
 					);
 			}else{
 				
-				$author = null;
-			}
-			
-			// get date
-			$date = null;
-			
-			$date_div =
-				$this->fuckhtml
-				->getElementsByAttributeName(
-					"style",
-					"div"
-				);
-			
-			foreach($date_div as $d){
-				
-				$this->fuckhtml->load($d);
-				
-				$span =
-					$this->fuckhtml
-					->getElementsByTagName(
-						"span"
-					);
-				
-				if(
-					strpos(
-						$d["attributes"]["style"],
-						"bottom:"
-					) !== false
-				){
-					
-					$date =
-						strtotime(
-							$this->fuckhtml
-							->getTextContent(
-								$span[count($span) - 1]
-							)
-						);
-					break;
-				}
+				$date = null;
 			}
 			
 			$out["news"][] = [
 				"title" => $title,
 				"author" => $author,
-				"description" => $description,
+				"description" => null,
 				"date" => $date,
-				"thumb" => $thumb,
-				"url" =>
-					$this->convert_goto_to_resolver(
-						$a["attributes"]
-						["href"]
-					)
+				"thumb" => [
+					"ratio" => null,
+					"url" => null
+				],
+				"cuckurl" => $cuckurl . "/...",
+				"url" => $this->convert_goto_to_resolver($url)
 			];
 		}
 		
@@ -3110,6 +4313,18 @@ class google{
 		){
 			
 			return "/resolver?scraper=google&target=" . rawurlencode($slug[1]) . "&sig=" . $this->backend->hmac_sign(4, "google,{$slug[1]}");
+		}
+		
+		if(
+			preg_match(
+				'/^https?:\/\/news\.google\.com\/rss\/articles\/([A-Za-z0-9_-]+)/',
+				$url,
+				$slug
+			) === 1
+		){
+			
+			// got a rss feed url
+			return "/resolver?scraper=google_news&target={$slug[1]}&sig=" . $this->backend->hmac_sign(4, "google_news,{$slug[1]}");
 		}
 		
 		// we got a normal URL, yay yipee
