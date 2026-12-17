@@ -62,7 +62,7 @@ from upstream **only** in this respect:
   regex `/^\/goto\?url=([^&]+)/` truncates the slug at the first `&`, dropping Google's
   `gsessionid`; here it is `/^\/goto\?(url=.+)$/`, the full query is URL-encoded into `target`
   and signed, and `resolve/google.php` `parse_str`s a `url=...&gsessionid=...` target before
-  calling `/goto`. The Auto banner hook is the only other functional change in `lib/frontend.php`.
+  calling `/goto`. Other functional changes in `lib/frontend.php`: the Auto banner hook, a null-description guard in the sublink sort (upstream emits cards without a description since the 2026-12-17 sync), and `drawlink()` returning early for empty URLs.
 
 ### 2c. Scraper notes (after the 2026-12-17 sync)
 Upstream rewrote the Google scraper, added a Google image scraper and a Google News resolver,

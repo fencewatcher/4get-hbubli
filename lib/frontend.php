@@ -359,7 +359,8 @@ class frontend{
 			
 			usort($site["sublink"], function($a, $b){
 				
-				return strlen($a["description"]) > strlen($b["description"]);
+				// LOCAL: sublinks can lack a description (google image/news cards)
+				return strlen($a["description"] ?? "") > strlen($b["description"] ?? "");
 			});
 			
 			$payload .=
@@ -511,6 +512,9 @@ class frontend{
 	}
 	
 	public function drawlink(string $link, $cucked = null){
+		
+		// LOCAL: upstream now emits results with no URL at all
+		if($link === ""){ return ""; }
 		
 		/*
 			Add favicon
